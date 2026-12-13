@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HBAYEF — Hridoy Barua Akash Youth &amp; Education Foundation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body>
+  <!-- Animated HBAYEF Logo Intro Splash -->
+  <div id="hb-splash">
+    <div class="splash-emblem">
+      <img class="hb-dynamic-logo hidden" src="" alt="HBAYEF Logo" />
+      <div id="splash-fallback" style="text-align:center;color:#00388C">
+        <div style="font-size:22px;font-weight:800;line-height:1">HBAYEF</div>
+        <div style="font-size:9px;font-weight:700;color:#4FA300;letter-spacing:1px;margin-top:4px">FOUNDATION</div>
+      </div>
+    </div>
+    <h1 style="margin-top:20px;font-size:clamp(18px,4vw,26px);font-weight:800;color:#fff">
+      Hridoy Barua Akash <span style="color:#6DD400">Youth</span> <span style="color:#E10600">&amp;</span> <span style="color:#6DD400">Education</span> Foundation
+    </h1>
+    <div style="margin-top:6px;font-size:11.5px;letter-spacing:1.4px;color:#CBD5E1;text-transform:uppercase">
+      TALENTOVA • GENIUS X • NB EXCELSTAR PLATFORM
+    </div>
+    <button onclick="closeSplash()" class="btn btn-green" style="margin-top:20px;border-radius:99px;padding:8px 20px">
+      Enter Portal →
+    </button>
+  </div>
+
+  <!-- Ambient 3D Orbs -->
+  <div class="orb" style="width:360px;height:360px;background:#00388C;top:-90px;left:-90px"></div>
+  <div class="orb" style="width:300px;height:300px;background:#4FA300;bottom:70px;right:-80px"></div>
+
+  <!-- Sticky Header + Scrolling Notice Bar -->
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a href="index.html" class="brand-link">
+        <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
+        <div>
+          <div class="brand-title">HBAYEF <span>FOUNDATION</span></div>
+          <div class="brand-sub">Hridoy Barua Akash Youth &amp; Education Foundation</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#wings" class="btn btn-ghost">Wings</a>
+        <a href="#register" class="btn btn-ghost">Register</a>
+        <a href="election.html" class="btn btn-royal bn">🗳️ নির্বাচন</a>
+        <a id="nav-member-btn" href="member.html" class="btn btn-green">🪪 Member Login</a>
+      </nav>
+    </div>
+
+    <div id="hb-ticker-bar" class="ticker-bar hidden">
+      <div class="wrap ticker-inner">
+        <span class="ticker-pill bn">📢 নোটিশ</span>
+        <div class="ticker-viewport">
+          <button id="hb-ticker-track" class="ticker-track bn" onclick="hbOpenNoticeModal(-1)"></button>
+        </div>
+        <button onclick="hbOpenNoticeModal(-1)" class="bn" style="background:none;border:none;color:#6DD400;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0">সব দেখুন</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="wrap stack" style="position:relative;z-index:10;flex:1;padding-top:28px;padding-bottom:44px;gap:30px">
+
+    <!-- 3D Foundation Hero -->
+    <section class="card-3d" style="text-align:center;padding:34px 20px">
+      <span class="badge badge-green" style="letter-spacing:1px;text-transform:uppercase">Official Foundation &amp; Governance Portal</span>
+      <h1 style="font-size:clamp(26px,5vw,46px);font-weight:800;margin-top:14px;line-height:1.15">
+        Hridoy Barua Akash<br/>
+        <span style="color:#6DD400">Youth</span> <span style="color:#E10600">&amp;</span> <span style="color:#6DD400">Education</span> Foundation
+      </h1>
+      <p class="bn" style="max-width:680px;margin:14px auto 0;color:#CBD5E1;font-size:14.5px">
+        শিক্ষা, নেতৃত্ব, প্রতিভা বিকাশ এবং সৃজনশীলতায় বাংলাদেশের তরুণদের একত্রিত করার প্রাতিষ্ঠানিক প্ল্যাটফর্ম—
+        <strong style="color:#A6F456">TALENTOVA</strong>, <strong style="color:#A6F456">GENIUS X</strong> এবং <strong style="color:#A6F456">NB EXCELSTAR PLATFORM</strong>।
+      </p>
+      <div style="margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+        <a href="member.html" class="btn btn-green" style="padding:11px 22px;font-size:13.5px">🪪 Member Portal &amp; 3D ID Card</a>
+        <a href="#register" class="btn btn-royal" style="padding:11px 22px;font-size:13.5px">📝 Board Member Registration</a>
+        <a href="election.html" class="btn btn-ghost bn" style="padding:11px 18px;font-size:13.5px">🗳️ HBAYEF Election Hub</a>
+        <button onclick="replaySplash()" class="btn btn-ghost" style="padding:11px 16px">✨ Intro</button>
+      </div>
+    </section>
+
+    <!-- Foundation & 3 Active Wings -->
+    <section id="wings" class="stack">
+      <div class="row-between">
+        <div>
+          <h2 style="font-size:22px;font-weight:800">Foundation &amp; <span style="color:#6DD400">Organizations</span></h2>
+          <p class="bn" style="font-size:13px;color:#CBD5E1">আমাদের মূল ফাউন্ডেশন ও তিনটি সক্রিয় সহযোগী সংস্থা</p>
+        </div>
+      </div>
+      <div id="wings-grid" class="grid-4"></div>
+    </section>
+
+    <!-- Public Notice Board -->
+    <section id="notices" class="card-3d stack">
+      <div class="row-between">
+        <h2 class="bn" style="font-size:19px;font-weight:800;color:#6DD400">📢 অফিশিয়াল নোটিশ বোর্ড</h2>
+        <span class="bn" style="font-size:12px;color:#94A3B8">যেকোনো নোটিশে ক্লিক করে সম্পূর্ণ পড়ুন</span>
+      </div>
+      <div id="home-notices" class="grid-2"></div>
+    </section>
+
+    <!-- Board Member Registration Form -->
+    <section id="register" class="card-3d stack" style="max-width:740px;width:100%;margin:0 auto">
+      <div>
+        <span class="badge badge-blue">Board Membership</span>
+        <h2 style="font-size:22px;font-weight:800;margin-top:6px">Board Member Registration</h2>
+        <p class="bn" style="font-size:13px;color:#CBD5E1;margin-top:4px">
+          সকল তথ্য সঠিকভাবে জমা দিন। অ্যাডমিন অ্যাপ্রুভ করে আইডি কোড ও পদবী নির্ধারণ করলে আপনি ইমেইল বা আইডি কোড দিয়ে লগইন করতে পারবেন।
+        </p>
+      </div>
+
+      <form id="reg-form" class="stack">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px;border-radius:14px;background:rgba(3,12,28,0.65);border:1px solid rgba(109,212,0,0.28)">
+          <div style="width:94px;height:112px;border-radius:12px;border:2px dashed rgba(109,212,0,0.6);background:#041026;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
+            <img id="reg-prev" class="hidden" style="width:100%;height:100%;object-fit:contain" alt="Preview" />
+            <span id="reg-ph" style="font-size:10.5px;color:#94A3B8;text-align:center;padding:4px">Full Photo</span>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <label class="bn" style="display:block;font-size:12.5px;font-weight:700;color:#A6F456;margin-bottom:6px">Member Photo (যেকোনো ছবি, পুরো ছবি ক্যাপচার হবে) *</label>
+            <input id="reg-photo" type="file" accept="image/*" required class="inp" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <input id="reg-en" required placeholder="Full Name (English) *" class="inp" />
+          <input id="reg-bn" required placeholder="পূর্ণ নাম (বাংলায়) *" class="inp bn" />
+        </div>
+        <div class="grid-3">
+          <input id="reg-dob" type="date" required class="inp" />
+          <select id="reg-blood" required class="inp"><option value="">Blood Group *</option></select>
+          <input id="reg-email" type="email" required placeholder="Email Address *" class="inp" />
+        </div>
+        <div class="grid-2">
+          <select id="reg-div" required class="inp"><option value="">Division (বিভাগ) *</option></select>
+          <select id="reg-dist" required disabled class="inp"><option value="">Select Division First</option></select>
+        </div>
+        <div class="grid-2">
+          <input id="reg-p1" type="password" required placeholder="Password (যেকোনো পাসওয়ার্ড) *" class="inp" />
+          <input id="reg-p2" type="password" required placeholder="Confirm Password *" class="inp" />
+        </div>
+        <button id="reg-btn" type="submit" class="btn btn-green" style="padding:12px;font-size:14px">Submit Registration</button>
+      </form>
+
+      <div id="reg-done" class="hidden stack" style="text-align:center;padding:24px 0">
+        <div style="font-size:48px">✅</div>
+        <h3 style="color:#6DD400;font-size:20px;font-weight:800">Registration Submitted Successfully!</h3>
+        <p class="bn" style="font-size:13.5px;color:#CBD5E1">আপনার আবেদন জমা হয়েছে। অ্যাডমিন আইডি কোড ও পদবী অ্যাপ্রুভ করার পর আপনি Member Portal-এ লগইন করতে পারবেন।</p>
+        <div><button onclick="resetReg()" class="btn btn-royal">Submit Another</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). All Rights Reserved.</div>
+    <a href="admin.html" class="admin-foot-link">Master Admin Portal</a>
+  </footer>
+
+  <script src="core.js"></script>
+  <script>
+    function closeSplash() { $('hb-splash').classList.add('done'); }
+    function replaySplash() { $('hb-splash').classList.remove('done'); setTimeout(closeSplash, 1900); }
+
+    function renderWings() {
+      $('wings-grid').innerHTML = HB_ORGS.map(o => {
+        const logoUrl = HB_ORG_MAP[o.key]?.logo_url;
+        return `<div class="card-3d card-lift stack" style="justify-content:space-between">
+          <div>
+            <div class="row-between" style="margin-bottom:12px">
+              <div style="width:52px;height:52px;border-radius:14px;background:#fff;padding:5px;border:2px solid #4FA300;display:flex;align-items:center;justify-content:center">
+                ${logoUrl ? `<img src="${esc(logoUrl)}" style="width:100%;height:100%;object-fit:contain" alt="${esc(o.title)}" />` : `<span style="font-size:10px;font-weight:800;color:#00388C">${esc(o.key.slice(0, 6))}</span>`}
+              </div>
+              <span class="badge ${o.key === 'HBAYEF' ? 'badge-green' : 'badge-blue'}">${esc(o.tag)}</span>
+            </div>
+            <h3 style="font-size:16px;font-weight:800;color:#fff">${esc(o.title)}</h3>
+            <div style="font-size:11px;color:#93C5FD;font-weight:600;margin-top:2px">${esc(o.subtitle)}</div>
+            <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin-top:8px">${esc(o.bn)}</p>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderHomeNotices() {
+      $('home-notices').innerHTML = HB_NOTICES.length
+        ? HB_NOTICES.slice(0, 6).map((n, i) => `
+          <div onclick="hbOpenNoticeModal(${i})" style="padding:14px;border-radius:14px;background:rgba(3,12,28,0.7);border:1px solid rgba(109,212,0,0.22);cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='#6DD400'" onmouseout="this.style.borderColor='rgba(109,212,0,0.22)'">
+            <div class="bn" style="font-size:14px;font-weight:700;color:#A6F456">${esc(n.title)}</div>
+            <div class="bn" style="font-size:12.5px;color:#CBD5E1;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(n.content)}</div>
+            <div class="bn" style="font-size:11px;color:#93C5FD;margin-top:8px;font-weight:600">সম্পূর্ণ নোটিশ পড়ুন →</div>
+          </div>`).join('')
+        : '<div class="bn" style="font-size:13px;color:#94A3B8">বর্তমানে কোনো নোটিশ প্রকাশিত হয়নি।</div>';
+    }
+
+    // Registration Dropdowns & Photo Preview
+    BLOOD_GROUPS.forEach(b => $('reg-blood').add(new Option(b, b)));
+    Object.keys(BD_DIVISIONS).forEach(d => $('reg-div').add(new Option(d, d)));
+    $('reg-div').onchange = () => {
+      const list = BD_DIVISIONS[$('reg-div').value] || [];
+      $('reg-dist').disabled = !list.length;
+      $('reg-dist').innerHTML = '<option value="">District (জেলা) *</option>' + list.map(x => `<option>${x}</option>`).join('');
+    };
+    $('reg-photo').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      $('reg-prev').src = URL.createObjectURL(f);
+      $('reg-prev').classList.remove('hidden'); $('reg-ph').classList.add('hidden');
+    };
+    function resetReg() {
+      $('reg-form').reset(); $('reg-form').classList.remove('hidden'); $('reg-done').classList.add('hidden');
+      $('reg-prev').classList.add('hidden'); $('reg-ph').classList.remove('hidden'); $('reg-dist').disabled = true;
+    }
+
+    $('reg-form').onsubmit = async e => {
+      e.preventDefault();
+      if ($('reg-p1').value !== $('reg-p2').value) return hbToast('পাসওয়ার্ড দুইটি মেলেনি!', 'error');
+      const btn = $('reg-btn'); btn.disabled = true; btn.textContent = 'Submitting...';
+      try {
+        const photoUrl = await hbUpload('member-photos', $('reg-photo').files[0], 'member');
+        const { error } = await sb.rpc('register_member', {
+          p_full_name_en: $('reg-en').value.trim(), p_full_name_bn: $('reg-bn').value.trim(),
+          p_dob: $('reg-dob').value, p_blood_group: $('reg-blood').value, p_email: $('reg-email').value.trim(),
+          p_division: $('reg-div').value, p_district: $('reg-dist').value,
+          p_photo_url: photoUrl, p_password: $('reg-p1').value
+        });
+        if (error) throw error;
+        $('reg-form').classList.add('hidden'); $('reg-done').classList.remove('hidden');
+        hbToast('রেজিস্ট্রেশন সফলভাবে জমা হয়েছে!', 'success');
+      } catch (err) { hbToast('সমস্যা হয়েছে: ' + err.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Submit Registration'; }
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      setTimeout(closeSplash, 1900);
+      await hbBootCommon();
+      renderWings();
+      renderHomeNotices();
+    });
+  </script>
+</body>
+</html>
