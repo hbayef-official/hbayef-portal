@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HBAYEF Election Hub — নির্বাচন কমিশন</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    /* Deep Green & Gold Institutional Theme for HBAYEF Election Hub */
+    body.el-theme {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(6, 95, 70, 0.72) 0%, transparent 45%),
+        radial-gradient(circle at 88% 14%, rgba(212, 175, 55, 0.22) 0%, transparent 42%),
+        linear-gradient(165deg, #062C22 0%, #041D17 55%, #020E0B 100%);
+    }
+    .el-theme .site-header { background: rgba(4, 29, 23, 0.9); border-bottom-color: rgba(212, 175, 55, 0.35); }
+    .el-theme .brand-logo { border-color: #D4AF37; }
+    .el-theme .brand-title span { color: #F5DC7B; }
+    .el-theme .card-3d {
+      background: linear-gradient(155deg, rgba(255,255,255,0.09), rgba(6, 56, 42, 0.58));
+      border-top-color: rgba(212, 175, 55, 0.65);
+    }
+    .el-gold { background: linear-gradient(135deg, #F5DC7B, #D4AF37 55%, #B48919); color: #04221A; font-weight: 800; }
+    .el-sec-bar { background: linear-gradient(90deg, #065F46, #047857); color: #FEF08A; padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 13.5px; border-left: 4px solid #D4AF37; }
+    .el-tab-bar { display: flex; flex-wrap: wrap; gap: 7px; }
+    .ballot-card {
+      padding: 14px; border-radius: 16px; background: rgba(2, 18, 14, 0.78);
+      border: 2px solid rgba(212, 175, 55, 0.28); cursor: pointer; transition: 0.2s;
+      display: flex; gap: 12px; align-items: center;
+    }
+    .ballot-card.picked { border-color: #6DD400; background: rgba(6, 95, 70, 0.5); box-shadow: 0 0 22px rgba(109, 212, 0, 0.25); }
+    @media print {
+      body * { visibility: hidden !important; }
+      #el-print-area, #el-print-area * { visibility: visible !important; }
+      #el-doc-modal { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+      .el-modal-shell { border: none !important; padding: 0 !important; box-shadow: none !important; background: none !important; max-width: 100% !important; }
+      .no-print { display: none !important; }
+      #el-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+      @page { size: A4 portrait; margin: 6mm; }
+    }
+  </style>
+</head>
+<body class="el-theme">
+  <header class="site-header no-print">
+    <div class="wrap nav-row">
+      <a href="election.html" class="brand-link">
+        <img id="el-header-logo" class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF EC" />
+        <div>
+          <div class="brand-title">HBAYEF <span>ELECTION HUB</span></div>
+          <div class="brand-sub bn">স্বচ্ছতা • নিরপেক্ষতা • জবাবদিহিতা • EST. 2026</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="btn btn-ghost">Foundation</a>
+        <a href="member.html" class="btn btn-ghost">Member</a>
+        <a href="election-admin.html" class="btn el-gold bn">🛡️ EC / CEC ডেস্ক</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap stack no-print" style="position:relative;z-index:10;flex:1;padding-top:24px;padding-bottom:46px;gap:22px">
+    <!-- Hero Banner -->
+    <section class="card-3d" style="text-align:center;padding:26px 18px">
+      <span class="badge badge-gold bn" style="letter-spacing:0.6px">HBAYEF Election Commission • EST. 2026</span>
+      <h1 class="bn" style="font-size:clamp(24px,4.5vw,38px);font-weight:800;margin-top:10px;color:#fff">
+        HBAYEF <span style="color:#F5DC7B">নির্বাচন কমিশন</span> পোর্টাল
+      </h1>
+      <p class="bn" style="font-size:13.5px;color:#D1FAE5;margin-top:6px">
+        স্বচ্ছতা • নিরপেক্ষতা • জবাবদিহিতা — <b>HBAYEF</b>, <b>TALENTOVA</b>, <b>GENIUS X</b> ও <b>NB EXCELSTAR PLATFORM</b>
+      </p>
+      <div class="el-tab-bar" style="justify-content:center;margin-top:18px">
+        <button id="et-home" onclick="elSwitch('home')" class="btn el-gold bn">🏛️ চলমান নির্বাচন</button>
+        <button id="et-nom" onclick="elSwitch('nom')" class="btn btn-royal bn">📝 মনোনয়ন ফর্ম</button>
+        <button id="et-prof" onclick="elSwitch('prof')" class="btn btn-royal bn">🪪 প্রার্থীর প্রোফাইল</button>
+        <button id="et-vote" onclick="elSwitch('vote')" class="btn btn-green bn">🗳️ ভোট দিন</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: Elections Overview, Public Custom Notices & Leadership History -->
+    <section id="ev-home" class="stack" style="gap:22px">
+      <div class="stack">
+        <h2 class="bn" style="font-size:19px;font-weight:800;color:#F5DC7B">📋 নির্বাচন তালিকা</h2>
+        <div id="el-list" class="grid-2"></div>
+      </div>
+
+      <div class="card-3d stack">
+        <div class="row-between">
+          <h2 class="bn" style="font-size:18px;font-weight:800;color:#F5DC7B">📢 পাবলিক নোটিশ বোর্ড (Notice Board)</h2>
+          <span class="bn" style="font-size:11.5px;color:#A7F3D0">শুধুমাত্র প্রকাশিত কাস্টম নোটিশসমূহ</span>
+        </div>
+        <div id="el-pub-notices" class="grid-2"></div>
+      </div>
+
+      <div class="card-3d stack">
+        <div>
+          <h2 class="bn" style="font-size:18px;font-weight:800;color:#F5DC7B">🏆 সাবেক নেতৃত্ব (Leadership History)</h2>
+          <p class="bn" style="font-size:12px;color:#A7F3D0">নির্বাচিত President, Vice President ও Board Commissioner-দের মেয়াদভিত্তিক তালিকা</p>
+        </div>
+        <div id="el-history" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Official Nomination Form (HBAYEF-CSB-NF-001, Section A–E) -->
+    <section id="ev-nom" class="hidden" style="max-width:820px;width:100%;margin:0 auto"></section>
+
+    <!-- VIEW 3: Candidate Instant Profile Portal (Member Code + Email) -->
+    <section id="ev-prof" class="hidden stack" style="max-width:760px;width:100%;margin:0 auto">
+      <div class="card-3d stack">
+        <div>
+          <span class="badge badge-gold">Instant Candidate Profile</span>
+          <h2 class="bn" style="font-size:21px;font-weight:800;color:#F5DC7B;margin-top:6px">প্রার্থীর প্রোফাইল ও স্ট্যাটাস দেখুন</h2>
+          <p class="bn" style="font-size:12.5px;color:#D1FAE5;margin-top:3px">মনোনয়ন ফর্মে দেওয়া আপনার <b>Member Code</b> এবং <b>Email</b> দিন (পাসওয়ার্ড লাগবে না)। এখান থেকেই স্লিপ ডাউনলোড ও ফলাফল দেখতে পারবেন।</p>
+        </div>
+        <form id="prof-lookup-form" class="grid-3">
+          <input id="pl-code" required placeholder="Member Code (e.g. HB-01) *" class="inp" />
+          <input id="pl-email" type="email" required placeholder="Email Address *" class="inp" />
+          <button id="pl-btn" type="submit" class="btn el-gold bn">প্রোফাইল খুলুন →</button>
+        </form>
+      </div>
+      <div id="prof-results" class="stack"></div>
+    </section>
+
+    <!-- VIEW 4: Secret Ballot Voting Page -->
+    <section id="ev-vote" class="hidden stack" style="max-width:820px;width:100%;margin:0 auto"></section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div>© <span id="hb-year"></span> HBAYEF Election Commission — স্বচ্ছতা • নিরপেক্ষতা • জবাবদিহিতা</div>
+    <a href="election-admin.html" class="admin-foot-link">EC / CEC / Super Admin Login</a>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="election-slips.js"></script>
+  <script src="election-public.js"></script>
+  <script src="election-vote.js"></script>
+</body>
+</html>
