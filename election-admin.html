@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EC / CEC / Super Admin Desk — HBAYEF Election Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body.el-theme {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(6, 95, 70, 0.72) 0%, transparent 45%),
+        radial-gradient(circle at 88% 14%, rgba(212, 175, 55, 0.22) 0%, transparent 42%),
+        linear-gradient(165deg, #062C22 0%, #041D17 55%, #020E0B 100%);
+    }
+    .el-theme .site-header { background: rgba(4, 29, 23, 0.92); border-bottom-color: rgba(212, 175, 55, 0.35); }
+    .el-theme .brand-logo { border-color: #D4AF37; }
+    .el-theme .brand-title span { color: #F5DC7B; }
+    .el-theme .card-3d {
+      background: linear-gradient(155deg, rgba(255,255,255,0.09), rgba(6, 56, 42, 0.58));
+      border-top-color: rgba(212, 175, 55, 0.65);
+    }
+    .el-gold { background: linear-gradient(135deg, #F5DC7B, #D4AF37 55%, #B48919); color: #04221A; font-weight: 800; }
+    .stat-card { padding: 14px; border-radius: 14px; background: rgba(2, 18, 14, 0.78); border: 1px solid rgba(212, 175, 55, 0.35); text-align: center; }
+    .stat-num { font-size: 24px; font-weight: 800; color: #F5DC7B; line-height: 1.1; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #el-print-area, #el-print-area * { visibility: visible !important; }
+      #el-doc-modal { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+      .el-modal-shell { border: none !important; padding: 0 !important; box-shadow: none !important; background: none !important; max-width: 100% !important; }
+      .no-print { display: none !important; }
+      #el-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+      @page { size: A4 portrait; margin: 6mm; }
+    }
+  </style>
+</head>
+<body class="el-theme">
+  <header class="site-header no-print">
+    <div class="wrap nav-row">
+      <a href="election.html" class="brand-link">
+        <img id="ea-logo" class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF EC" />
+        <div>
+          <div class="brand-title">HBAYEF <span>ELECTION DESK</span></div>
+          <div class="brand-sub bn">Super Admin • EC • CEC Control Hub</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="election.html" class="btn btn-ghost bn">🗳️ পাবলিক হাব</a>
+        <a href="admin.html" id="ea-master-lk" class="btn btn-ghost hidden">Master Admin</a>
+        <button id="ea-logout-btn" onclick="eaLogout()" class="btn btn-danger hidden">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap stack no-print" style="position:relative;z-index:10;flex:1;padding-top:24px;padding-bottom:48px">
+    <div id="ea-load" class="card-3d" style="max-width:440px;width:100%;margin:30px auto;text-align:center">
+      <div class="bn" style="font-size:14px;color:#F5DC7B;font-weight:700">নির্বাচন কমিশন রোল যাচাই হচ্ছে...</div>
+    </div>
+
+    <!-- Secure 3-Role Login (No Prefilled Email) -->
+    <section id="ea-login" class="card-3d stack hidden" style="max-width:430px;width:100%;margin:24px auto">
+      <div>
+        <span class="badge badge-gold">3-Role RBAC Login</span>
+        <h1 class="bn" style="font-size:23px;font-weight:800;margin-top:8px">নির্বাচন কমিশন লগইন</h1>
+        <p class="bn" style="font-size:12.5px;color:#D1FAE5;margin-top:4px">Super Admin, EC (নির্বাচন কমিশন) অথবা CEC (প্রধান নির্বাচন কমিশনার) ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+      </div>
+      <form id="ea-login-form" class="stack" autocomplete="off">
+        <input id="ea-email" type="email" required autocomplete="off" placeholder="Commission Email *" class="inp" />
+        <input id="ea-pass" type="password" required autocomplete="off" placeholder="Password *" class="inp" />
+        <button id="ea-lbtn" type="submit" class="btn el-gold bn" style="padding:12px;font-size:14px">ডেস্কে প্রবেশ করুন →</button>
+      </form>
+    </section>
+
+    <!-- Authenticated Role-Aware Workspace -->
+    <section id="ea-dash" class="stack hidden">
+      <div class="card-3d stack" style="padding:18px 20px">
+        <div class="row-between">
+          <div>
+            <span id="ea-role-badge" class="badge badge-gold">ROLE</span>
+            <h1 id="ea-desk-title" class="bn" style="font-size:22px;font-weight:800;color:#fff;margin-top:5px">HBAYEF Election Control Desk</h1>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <select id="ea-el-sel" onchange="onSelectElection()" class="inp" style="min-width:240px;max-width:340px"></select>
+            <button onclick="eaReloadAll()" class="btn btn-royal">↻ Refresh</button>
+          </div>
+        </div>
+        <div id="ea-tabs" style="display:flex;flex-wrap:wrap;gap:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)"></div>
+      </div>
+
+      <!-- Dynamic Tab Panels -->
+      <div id="tab-elections" class="stack hidden"></div>
+      <div id="tab-ec" class="stack hidden"></div>
+      <div id="tab-voters" class="stack hidden"></div>
+      <div id="tab-results" class="stack hidden"></div>
+      <div id="tab-notices" class="stack hidden"></div>
+      <div id="tab-winners" class="stack hidden"></div>
+      <div id="tab-settings" class="stack hidden"></div>
+    </section>
+  </main>
+
+  <!-- Rejection Reason Modal -->
+  <div id="rej-modal" class="modal-backdrop hidden no-print"></div>
+
+  <footer class="site-footer no-print">
+    <div>© <span id="hb-year"></span> HBAYEF Election Commission — স্বচ্ছতা • নিরপেক্ষতা • জবাবদিহিতা</div>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="election-slips.js"></script>
+  <script src="el-admin-core.js"></script>
+  <script src="el-admin-ec.js"></script>
+  <script src="el-admin-cec.js"></script>
+  <script src="el-admin-docs.js"></script>
+</body>
+</html>
