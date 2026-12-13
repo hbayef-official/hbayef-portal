@@ -33,6 +33,14 @@ const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 let HB_NOTICES = [];
 let HB_ORG_MAP = {};
 
+function hbResolveOrgs(des, orgs) {
+  const mp = {};
+  (orgs || []).forEach(o => { mp[o.org_key] = o; });
+  const main = mp.HBAYEF || { org_key: 'HBAYEF', org_name: 'Hridoy Barua Akash Youth & Education Foundation', logo_url: null };
+  const wk = [...new Set((des || []).map(d => d.organization).filter(k => k && k !== 'HBAYEF'))];
+  return { main, wings: wk.map(k => mp[k] || { org_key: k, org_name: k, logo_url: null }) };
+}
+
 function hbToast(msg, type = 'info') {
   let box = $('hb-toast');
   if (!box) {
@@ -169,4 +177,4 @@ async function hbBootCommon() {
     }
     hbRenderTicker(nRes.data || []);
   } catch (_) {}
-                              }
+}
