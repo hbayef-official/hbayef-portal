@@ -59,4 +59,47 @@ function hbBuildIDCard(data, qp) {
   const back = `<div class="id-card-shell">
     <div style="height:5px;background:linear-gradient(90deg,#00388C 40%,#4FA300 40%,#4FA300 82%,#E10600 82%)"></div>
     <div style="background:linear-gradient(135deg,#00388C 0%,#071B3E 100%);padding:11px 14px;text-align:center;color:#fff;border-bottom:2.5px solid #4FA300">
-      <div
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.9px;color:#A6F456">OFFICIAL CARD INFORMATION</div>
+      <div style="font-size:9px;color:#E2E8F0;margin-top:1px">Hridoy Barua Akash Youth &amp; Education Foundation</div>
+    </div>
+    <div style="flex:1;padding:13px 16px;display:flex;flex-direction:column;justify-content:space-between;align-items:center">
+      <div style="width:100%;font-size:11px">
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E8F0;padding:5.5px 0"><span style="color:#64748B;font-weight:600">Blood Group:</span><b style="color:#E10600;font-size:12px">${esc(m.blood_group)}</b></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E8F0;padding:5.5px 0"><span style="color:#64748B;font-weight:600">Date of Birth:</span><b>${esc(m.dob)}</b></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E8F0;padding:5.5px 0"><span style="color:#64748B;font-weight:600">Location:</span><b style="text-align:right">${esc(m.district)}, ${esc(m.division)}</b></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #E2E8F0;padding:5.5px 0;gap:8px"><span style="color:#64748B;font-weight:600;flex-shrink:0">Email:</span><b style="font-size:9.8px;word-break:break-all;text-align:right">${esc(m.email)}</b></div>
+      </div>
+      <div style="text-align:center;margin:6px 0">
+        <div style="padding:7px;background:#fff;border-radius:14px;border:2px solid #00388C;box-shadow:0 4px 14px rgba(0,56,140,0.14);display:inline-block"><div id="${qp}-qr"></div></div>
+        <div style="font-size:9.5px;font-weight:800;color:#00388C;margin-top:5px">Scan QR Code for Member Card Info</div>
+      </div>
+      <div style="font-size:8.8px;color:#475569;text-align:center;background:#F8FAFC;padding:8px;border-radius:10px;border:1px solid #E2E8F0;line-height:1.35">
+        Official property of <b>HBAYEF</b>. Unauthorized alteration renders this identity card invalid.
+      </div>
+    </div>
+    <div style="background:#00388C;color:#fff;text-align:center;padding:6px;font-size:8.5px;letter-spacing:1.1px;font-weight:700;text-transform:uppercase">Status: ${esc(m.status)} • HBAYEF</div>
+  </div>`;
+  return { front, back };
+}
+
+async function hbDownloadID(memberCode, fmt) {
+  hbToast(fmt.toUpperCase() + ' তৈরি হচ্ছে...');
+  const f = await html2canvas(document.querySelector('#exp-front .id-card-shell'), { scale: 3, useCORS: true });
+  const b = await html2canvas(document.querySelector('#exp-back .id-card-shell'), { scale: 3, useCORS: true });
+  if (fmt === 'png') {
+    [[f, 'FRONT'], [b, 'BACK']].forEach(([cv, s]) => {
+      const a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = `HBAYEF_ID_${memberCode}_${s}.png`;
+      a.click();
+    });
+  } else {
+    const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    pdf.setFontSize(13);
+    pdf.text(`HBAYEF Digital Identity Card — ${memberCode}`, 105, 18, { align: 'center' });
+    pdf.addImage(f.toDataURL('image/png'), 'PNG', 22, 30, 74, 120);
+    pdf.addImage(b.toDataURL('image/png'), 'PNG', 114, 30, 74, 120);
+    pdf.save(`HBAYEF_ID_${memberCode}.pdf`);
+  }
+  hbToast('ডাউনলোড সম্পন্ন হয়েছে!', 'success');
+}
