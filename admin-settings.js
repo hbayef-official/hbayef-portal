@@ -1,11 +1,11 @@
-/* HBAYEF Master Admin — Notices, Logos, PIN Signature & Activity Logs */
+/* HBAYEF Master Admin — Notices, Logos, PIN Signature, Activity Logs & Safe Boot */
 function renderNotices(list) {
   $('ntc-list').innerHTML = list.length ? list.map(n => `<div class="row-between" style="padding:9px;border-radius:10px;background:rgba(3,12,28,.75);border:1px solid rgba(255,255,255,.1)">
     <div style="flex:1"><b class="bn" style="font-size:12.5px;color:#A6F456">${esc(n.title)}</b><div class="bn" style="font-size:11.5px;color:#CBD5E1">${esc(n.content)}</div></div>
     <button onclick="delNotice('${n.id}')" class="btn btn-danger" style="padding:4px 8px;font-size:11px">✕</button>
   </div>`).join('') : '<div class="bn" style="font-size:12px;color:#94A3B8">কোনো নোটিশ নেই।</div>';
 }
-$('ntc-form').onsubmit = async e => {
+if ($('ntc-form')) $('ntc-form').onsubmit = async e => {
   e.preventDefault();
   const title = $('nt-title').value.trim(), content = $('nt-body').value.trim();
   const { error } = await sb.from('notices').insert({ title, content });
@@ -21,7 +21,7 @@ function renderLogos() {
     <b style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.org_key)}</b>
   </div>`).join('');
 }
-$('logo-form').onsubmit = async e => {
+if ($('logo-form')) $('logo-form').onsubmit = async e => {
   e.preventDefault();
   const org = $('lg-org').value, f = $('lg-file').files[0]; if (!f) return;
   try {
@@ -43,7 +43,7 @@ function renderSigPreview() {
   if (A_SIG.signature_url) { $('sg-prev').src = A_SIG.signature_url; $('sg-prev').classList.remove('hidden'); $('sg-none').classList.add('hidden'); }
   else { $('sg-prev').classList.add('hidden'); $('sg-none').classList.remove('hidden'); }
 }
-$('sig-form').onsubmit = async e => {
+if ($('sig-form')) $('sig-form').onsubmit = async e => {
   e.preventDefault();
   try {
     const upd = { signer_title: $('sg-title').value.trim() };
@@ -63,4 +63,19 @@ function renderLogs() {
   </div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">এখনো কোনো রেকর্ড নেই।</div>';
 }
 
-window.addEventListener('DOMContentLoaded', async () => { await hbBootCommon(); await verifyMasterAccess(); });
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    await hbBootCommon();
+    if (typeof verifyMasterAccess === 'function') {
+      await verifyMasterAccess();
+    } else {
+      if ($('a-load')) $('a-load').classList.add('hidden');
+      if ($('a-login')) $('a-login').classList.remove('hidden');
+      hbToast('admin.js সম্পূর্ণ লোড হয়নি। রিফ্রেশ দিন।', 'error');
+    }
+  } catch (err) {
+    if ($('a-load')) $('a-load').classList.add('hidden');
+    if ($('a-login')) $('a-login').classList.remove('hidden');
+    hbToast('সেশন যাচাইয়ে সমস্যা: ' + err.message, 'error');
+  }
+});
