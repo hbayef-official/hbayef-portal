@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="theme.css?v=5" />
 </head>
 <body>
   <div class="orb" style="width:320px;height:320px;background:#00388C;top:-90px;left:-90px"></div>
@@ -70,9 +70,18 @@
     <a href="admin.html" class="admin-foot-link">Master Admin Portal</a>
   </footer>
 
-  <script src="core.js"></script>
-  <script src="idcard.js"></script>
+  <script src="core.js?v=5"></script>
+  <script src="idcard.js?v=5"></script>
   <script>
+    function safeResolveOrgs(des, orgs) {
+      if (typeof hbResolveOrgs === 'function') return hbResolveOrgs(des, orgs);
+      const mp = {};
+      (orgs || []).forEach(o => { mp[o.org_key] = o; });
+      const main = mp.HBAYEF || { org_key: 'HBAYEF', org_name: 'Hridoy Barua Akash Youth & Education Foundation', logo_url: null };
+      const wk = [...new Set((des || []).map(d => d.organization).filter(k => k && k !== 'HBAYEF'))];
+      return { main, wings: wk.map(k => mp[k] || { org_key: k, org_name: k, logo_url: null }) };
+    }
+
     function showOnly(id) {
       ['v-load', 'v-scan', 'v-login', 'v-dash'].forEach(v => $(v).classList.toggle('hidden', v !== id));
       $('top-logout-btn').classList.toggle('hidden', id !== 'v-dash');
@@ -80,7 +89,7 @@
 
     function renderDash(data) {
       const m = data.member, ds = data.designations || [], panels = data.assigned_panels || [];
-      const { main, wings } = hbResolveOrgs(ds, data.organizations);
+      const { main, wings } = safeResolveOrgs(ds, data.organizations);
       if (data.notices) hbRenderTicker(data.notices);
 
       $('v-dash').innerHTML = `
@@ -159,11 +168,15 @@
           </form>
         </div>`;
 
-      const lc = hbBuildIDCard(data, 'lv'), ec = hbBuildIDCard(data, 'ex');
-      $('live-f').innerHTML = lc.front; $('live-b').innerHTML = lc.back;
-      $('exp-front').innerHTML = ec.front; $('exp-back').innerHTML = ec.back;
-      const qrUrl = `${location.origin}${location.pathname}?card=${encodeURIComponent(m.member_code)}`;
-      ['lv-qr', 'ex-qr'].forEach(id => { $(id).innerHTML = ''; new QRCode($(id), { text: qrUrl, width: 108, height: 108, colorDark: '#00388C', colorLight: '#FFFFFF' }); });
+      if (typeof hbBuildIDCard === 'function') {
+        const lc = hbBuildIDCard(data, 'lv'), ec = hbBuildIDCard(data, 'ex');
+        $('live-f').innerHTML = lc.front; $('live-b').innerHTML = lc.back;
+        $('exp-front').innerHTML = ec.front; $('exp-back').innerHTML = ec.back;
+        const qrUrl = `${location.origin}${location.pathname}?card=${encodeURIComponent(m.member_code)}`;
+        ['lv-qr', 'ex-qr'].forEach(id => { $(id).innerHTML = ''; new QRCode($(id), { text: qrUrl, width: 108, height: 108, colorDark: '#00388C', colorLight: '#FFFFFF' }); });
+      } else {
+        $('live-f').innerHTML = '<div class="card-3d bn" style="height:100%;display:flex;align-items:center;justify-content:center;color:#FCA5A5">idcard.js লোড হয়নি। ফাইলটি চেক করে রিফ্রেশ দিন।</div>';
+      }
 
       $('pw-form').onsubmit = async e => {
         e.preventDefault();
@@ -203,7 +216,7 @@
         const { data, error } = await sb.rpc('verify_member_public', { p_member_code: code.trim() });
         if (error) throw error;
         if (!data?.found) return $('v-scan').innerHTML = '<div class="card-3d" style="text-align:center;color:#FCA5A5">কোনো তথ্য পাওয়া যায়নি।</div>';
-        const m = data.member, ds = data.designations || [], { main, wings } = hbResolveOrgs(ds, data.organizations);
+        const m = data.member, ds = data.designations || [], { main, wings } = safeResolveOrgs(ds, data.organizations);
         $('v-scan').innerHTML = `<div class="card-3d stack">
           <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
             <div style="width:100px;height:118px;border-radius:14px;border:2px solid #6DD400;background:#041026;overflow:hidden;flex-shrink:0"><img src="${esc(m.photo_url)}" style="width:100%;height:100%;object-fit:contain"></div>
