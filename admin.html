@@ -6,41 +6,56 @@
   <title>Master Admin — HBAYEF Foundation</title>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="theme.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="theme.css?v=6" />
+  <style>
+    .el-gold { background: linear-gradient(135deg, #F5DC7B, #D4AF37 55%, #B48919); color: #04221A; font-weight: 800; }
+    .stat-card { padding: 14px; border-radius: 14px; background: rgba(3, 12, 28, 0.78); border: 1px solid rgba(109, 212, 0, 0.32); text-align: center; }
+    .stat-num { font-size: 24px; font-weight: 800; color: #A6F456; line-height: 1.1; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #el-print-area, #el-print-area * { visibility: visible !important; }
+      #el-doc-modal { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+      .el-modal-shell { border: none !important; padding: 0 !important; box-shadow: none !important; background: none !important; max-width: 100% !important; }
+      .no-print { display: none !important; }
+      #el-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+      @page { size: A4 portrait; margin: 6mm; }
+    }
+  </style>
 </head>
 <body>
-  <div class="orb" style="width:340px;height:340px;background:#00388C;top:-90px;left:-90px"></div>
-  <div class="orb" style="width:280px;height:280px;background:#4FA300;bottom:60px;right:-80px"></div>
+  <div class="orb no-print" style="width:340px;height:340px;background:#00388C;top:-90px;left:-90px"></div>
+  <div class="orb no-print" style="width:280px;height:280px;background:#4FA300;bottom:60px;right:-80px"></div>
 
-  <header class="site-header">
+  <header class="site-header no-print">
     <div class="wrap nav-row">
       <a href="index.html" class="brand-link">
         <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
         <div>
           <div class="brand-title">HBAYEF <span>MASTER ADMIN</span></div>
-          <div class="brand-sub">Founder Chairman &amp; CEO Control Center</div>
+          <div class="brand-sub">Founder Chairman &amp; CEO Unified Control Center</div>
         </div>
       </a>
       <nav class="nav-links">
         <a href="index.html" class="btn btn-ghost">Home</a>
-        <a href="member.html" class="btn btn-ghost">Member Portal</a>
-        <a href="election-admin.html" class="btn btn-royal bn">🗳️ নির্বাচন ডেস্ক</a>
+        <a href="member.html" class="btn btn-ghost">Member</a>
+        <a href="election.html" class="btn btn-ghost bn">🗳️ পাবলিক নির্বাচন</a>
         <button id="adm-logout-btn" onclick="adminLogout()" class="btn btn-danger hidden">Logout</button>
       </nav>
     </div>
   </header>
 
-  <main class="wrap stack" style="position:relative;z-index:10;flex:1;padding-top:26px;padding-bottom:48px">
+  <main class="wrap stack no-print" style="position:relative;z-index:10;flex:1;padding-top:26px;padding-bottom:48px">
     <div id="a-load" class="card-3d" style="max-width:440px;width:100%;margin:30px auto;text-align:center">
       <div class="bn" style="font-size:14px;color:#A6F456;font-weight:700">অ্যাডমিন সেশন যাচাই হচ্ছে...</div>
     </div>
 
-    <!-- Secure Admin Login (No Prefilled Email) -->
     <section id="a-login" class="card-3d stack hidden" style="max-width:430px;width:100%;margin:24px auto">
       <div>
         <span class="badge badge-red">Restricted Master Access</span>
         <h1 style="font-size:24px;font-weight:800;margin-top:8px">Master Admin Login</h1>
-        <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin-top:4px">শুধুমাত্র ফাউন্ডেশনের মাস্টার অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+        <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin-top:4px">শুধুমাত্র ফাউন্ডেশনের মাস্টার অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন। সব প্যানেল ও সাব-সেকশন এখানেই থাকবে।</p>
       </div>
       <form id="adm-login-form" class="stack" autocomplete="off">
         <input id="al-email" type="email" required autocomplete="off" placeholder="Enter Admin Email *" class="inp" />
@@ -49,22 +64,22 @@
       </form>
     </section>
 
-    <!-- Master Admin Workspace -->
     <section id="a-dash" class="stack hidden">
       <div class="row-between">
         <div>
           <h1 style="font-size:24px;font-weight:800;color:#6DD400">HBAYEF Master Control Center</h1>
-          <div class="bn" style="font-size:12.5px;color:#CBD5E1">সদস্য অনুমোদন, প্রোফাইল থেকে সাব-মডারেটর নিয়োগ, প্যানেল, লোগো, নোটিশ ও অ্যাক্টিভিটি লগ</div>
+          <div class="bn" style="font-size:12.5px;color:#CBD5E1">সব প্যানেল, মেম্বার, EC/CEC নির্বাচন হাব, সেটিংস ও অ্যাক্টিভিটি লগ — এক জায়গায়</div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:7px">
           <button id="at-mem" onclick="swAdmTab('mem')" class="btn btn-green bn">👥 মেম্বার</button>
-          <button id="at-pan" onclick="swAdmTab('pan')" class="btn btn-royal bn">🛡️ প্যানেল ও মডারেটর</button>
+          <button id="at-pan" onclick="swAdmTab('pan')" class="btn btn-royal bn">🛡️ প্যানেল ও দায়িত্ব</button>
+          <button id="at-el" onclick="swAdmTab('el')" class="btn btn-royal bn">🗳️ নির্বাচন হাব</button>
           <button id="at-set" onclick="swAdmTab('set')" class="btn btn-royal bn">⚙️ সেটিংস</button>
           <button id="at-log" onclick="swAdmTab('log')" class="btn btn-ghost bn">📜 অ্যাক্টিভিটি লগ</button>
         </div>
       </div>
 
-      <!-- TAB 1: Members & Approvals -->
+      <!-- TAB 1: Members & Profile-Based Role Assignment -->
       <div id="ap-mem" class="stack">
         <div class="card-3d" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <input id="m-search" oninput="renderMembers()" placeholder="Search name, ID code, email, district..." class="inp" style="flex:1;min-width:200px" />
@@ -77,12 +92,12 @@
         <div id="m-grid" class="grid-2"></div>
       </div>
 
-      <!-- TAB 2: Panels & Sub-Moderators Manager -->
+      <!-- TAB 2: Panels & Assigned Moderators / EC / CEC -->
       <div id="ap-pan" class="stack hidden">
         <div class="card-3d stack">
           <div>
             <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">➕ নতুন প্যানেল তৈরি করুন (Scalable Panels)</h2>
-            <p class="bn" style="font-size:12px;color:#CBD5E1;margin-top:2px">ভবিষ্যতে নতুন কোনো উইং বা ডিপার্টমেন্ট প্যানেল লাগলে এখান থেকেই তৈরি করুন—কোড এডিট করতে হবে না।</p>
+            <p class="bn" style="font-size:12px;color:#CBD5E1;margin-top:2px">যেকোনো মেম্বারের প্রোফাইল থেকে ১ ক্লিকে EC, CEC, TALENTOVA, GENIUS X, NB EXCELSTAR PLATFORM বা নতুন যেকোনো প্যানেলে যুক্ত/বাতিল করুন।</p>
           </div>
           <form id="new-panel-form" class="grid-3">
             <input id="np-id" required placeholder="Panel ID (e.g. CULTURAL_WING)" class="inp" />
@@ -95,7 +110,10 @@
         <div id="panels-overview" class="grid-2"></div>
       </div>
 
-      <!-- TAB 3: Settings (Notices, Logos, PIN Signature) -->
+      <!-- TAB 3: Integrated Election Hub (All Sub-Sections Inside Master Admin) -->
+      <div id="ap-el" class="stack hidden"></div>
+
+      <!-- TAB 4: Foundation Settings -->
       <div id="ap-set" class="grid-2 hidden">
         <div class="card-3d stack">
           <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">📢 নোটিশ বোর্ড (Scrolling Notice)</h2>
@@ -109,7 +127,6 @@
 
         <div class="card-3d stack">
           <h2 style="font-size:17px;font-weight:800;color:#6DD400">🏛️ Organization Logos</h2>
-          <p class="bn" style="font-size:12px;color:#CBD5E1">এখানে লোগো আপলোড করলে হোমপেজ, ইন্ট্রো অ্যানিমেশন ও ৩ডি আইডি কার্ডে অটোমেটিক আপডেট হবে।</p>
           <form id="logo-form" class="stack">
             <select id="lg-org" class="inp">
               <option value="HBAYEF">HBAYEF (Main Foundation)</option>
@@ -131,7 +148,7 @@
           </div>
           <div id="sig-unlock" class="grid-2 hidden">
             <form id="sig-form" class="stack">
-              <input id="sg-title" required placeholder="Signer Title (e.g. Founder Chairman & CEO)" class="inp" />
+              <input id="sg-title" required placeholder="Signer Title" class="inp" />
               <input id="sg-file" type="file" accept="image/*" class="inp" />
               <input id="sg-newpin" type="password" placeholder="Change PIN (optional)" class="inp" />
               <button type="submit" class="btn btn-green">Save Signature</button>
@@ -145,12 +162,12 @@
         </div>
       </div>
 
-      <!-- TAB 4: Activity Logs -->
+      <!-- TAB 5: Activity Logs -->
       <div id="ap-log" class="card-3d stack hidden">
         <div class="row-between">
           <div>
             <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">📜 অ্যাক্টিভিটি লগ (Activity Logs)</h2>
-            <p class="bn" style="font-size:12px;color:#CBD5E1">কোন প্যানেল থেকে কে কী পরিবর্তন বা অনুমোদন করেছে তার সম্পূর্ণ রেকর্ড</p>
+            <p class="bn" style="font-size:12px;color:#CBD5E1">EC, CEC, সাব-মডারেটর বা অ্যাডমিন যে কাজই করুক—সবকিছুর রেকর্ড এখানে জমা থাকবে</p>
           </div>
           <button onclick="loadAllAdminData()" class="btn btn-royal">↻ Refresh Logs</button>
         </div>
@@ -159,15 +176,20 @@
     </section>
   </main>
 
-  <!-- Member Approve / Edit & Sub-Moderator Assignment Modal -->
-  <div id="edit-modal" class="modal-backdrop hidden"></div>
+  <div id="edit-modal" class="modal-backdrop hidden no-print"></div>
+  <div id="rej-modal" class="modal-backdrop hidden no-print"></div>
 
-  <footer class="site-footer">
+  <footer class="site-footer no-print">
     <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). Master Admin Portal.</div>
   </footer>
 
-  <script src="core.js"></script>
-  <script src="admin.js"></script>
-  <script src="admin-settings.js"></script>
+  <script src="core.js?v=6"></script>
+  <script src="election-slips.js?v=6"></script>
+  <script src="el-admin-core.js?v=6"></script>
+  <script src="el-admin-ec.js?v=6"></script>
+  <script src="el-admin-cec.js?v=6"></script>
+  <script src="el-admin-docs.js?v=6"></script>
+  <script src="admin.js?v=6"></script>
+  <script src="admin-settings.js?v=6"></script>
 </body>
 </html>
