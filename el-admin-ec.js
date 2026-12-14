@@ -1,4 +1,4 @@
-/* HBAYEF Election Hub — EC Operational Desk (Full Form Review A-E, Mandatory Rejection, Gov-Style A4 Copy & 65-Symbol Cyclic Lottery) */
+/* HBAYEF Unified EC Operational Desk — Works for Master Admin & Profile-Assigned EC Members */
 const EC_SEC_C_LABELS = [
   '১. নেতৃত্বের মূল দৃষ্টিভঙ্গি (Leadership Vision)',
   '২. সংকট ও মতবিরোধ সমাধান কৌশল',
@@ -22,7 +22,7 @@ function renderECDesk() {
         <b style="color:#F5DC7B">${esc(EA_CUR.title)}</b> • মোট প্রার্থী: <b>${EA_NOMS.length}</b>
         ${!isCEC ? ` | অ্যাভেইলেবল প্রতীক: <b style="color:#6DD400">${availSyms.length} / 65</b>` : ' • <span class="badge badge-blue">CEC Read-Only Basic View</span>'}
       </div>
-      ${!isCEC ? `<span class="badge badge-gold bn">EC: অনুমোদন, বাতিল ও প্রতীক বরাদ্দ</span>` : ''}
+      ${!isCEC ? '<span class="badge badge-gold bn">EC: অনুমোদন, বাতিল ও প্রতীক বরাদ্দ</span>' : ''}
     </div>
 
     <div class="stack">${EA_NOMS.length ? EA_NOMS.map((n, idx) => {
@@ -65,18 +65,21 @@ function renderECDesk() {
 }
 
 async function approveCandidate(nomId) {
-  const { error } = await sb.from('election_nominations').update({ status: 'approved', rejection_reason: null }).eq('id', nomId);
-  if (error) return hbToast(error.message, 'error');
+  const c = eaRpcCreds();
+  const { data, error } = await sb.rpc('el_ec_set_status', {
+    p_nomination_id: nomId, p_status: 'approved', p_reason: null,
+    p_member_code: c.p_member_code, p_password: c.p_password
+  });
+  if (error || !data?.success) return hbToast(error?.message || data?.error || 'ব্যর্থ', 'error');
   hbToast('প্রার্থী অনুমোদিত হয়েছে!', 'success');
   await loadElectionDetails();
 }
 
-/* Mandatory Unlimited-Word Rejection Reason Modal */
 function openRejectModal(nomId, candName) {
   const mod = $('rej-modal');
-  mod.innerHTML = `<div class="card-3d stack" style="max-width:520px;width:100%;background:#062C22">
+  mod.innerHTML = `<div class="card-3d stack" style="max-width:520px;width:100%;background:#071B3E">
     <div class="row-between"><h3 class="bn" style="color:#FCA5A5;font-size:18px;font-weight:800">মনোনয়ন বাতিল করুন</h3><button onclick="$('rej-modal').classList.add('hidden')" class="btn btn-ghost" style="padding:4px 10px">✕</button></div>
-    <p class="bn" style="font-size:13px;color:#E2E8F0">প্রার্থী: <b>${candName}</b> — বাতিলের কারণ লেখা বাধ্যতামূলক (যত বড় ইচ্ছা লিখতে পারবেন; এটি প্রার্থীর প্রোফাইলে দেখা যাবে)।</p>
+    <p class="bn" style="font-size:13px;color:#E2E8F0">প্রার্থী: <b>${candName}</b> — বাতিলের কারণ লেখা বাধ্যতামূলক (যত বড় ইচ্ছা লিখতে পারবেন)।</p>
     <textarea id="rej-reason-txt" rows="5" class="inp bn" placeholder="বাতিলের কারণ (Reason for Rejection) বিস্তারিত লিখুন..."></textarea>
     <div style="display:flex;justify-content:flex-end;gap:8px">
       <button onclick="$('rej-modal').classList.add('hidden')" class="btn btn-ghost bn">ফিরে যান</button>
@@ -89,18 +92,24 @@ function openRejectModal(nomId, candName) {
 async function confirmReject(nomId) {
   const reason = ($('rej-reason-txt').value || '').trim();
   if (!reason) return hbToast('বাতিলের কারণ লেখা বাধ্যতামূলক!', 'error');
-  const { error } = await sb.from('election_nominations').update({ status: 'rejected', rejection_reason: reason }).eq('id', nomId);
-  if (error) return hbToast(error.message, 'error');
+  const c = eaRpcCreds();
+  const { data, error } = await sb.rpc('el_ec_set_status', {
+    p_nomination_id: nomId, p_status: 'rejected', p_reason: reason,
+    p_member_code: c.p_member_code, p_password: c.p_password
+  });
+  if (error || !data?.success) return hbToast(error?.message || data?.error || 'ব্যর্থ', 'error');
   $('rej-modal').classList.add('hidden');
   hbToast('মনোনয়ন বাতিল ও কারণ সংরক্ষিত হয়েছে।');
   await loadElectionDetails();
 }
 
-/* 65-Symbol Cyclic Allocation: Manual OR Random Lottery */
 async function assignSymbolManual(nomId) {
   const symId = parseInt($('sym-sel-' + nomId)?.value || '0', 10);
   if (!symId) return hbToast('ড্রপডাউন থেকে একটি প্রতীক বাছাই করুন।', 'error');
-  const { data, error } = await sb.rpc('allocate_election_symbol', { p_nomination_id: nomId, p_symbol_id: symId });
+  const c = eaRpcCreds();
+  const { data, error } = await sb.rpc('el_ec_allocate_symbol', {
+    p_nomination_id: nomId, p_symbol_id: symId, p_member_code: c.p_member_code, p_password: c.p_password
+  });
   if (error || !data?.success) return hbToast(error?.message || data?.error || 'ব্যর্থ', 'error');
   hbToast(`প্রতীক "${data.symbol_name}" বরাদ্দ হয়েছে!` + (data.reset_triggered ? ' (৬৫টি শেষ হওয়ায় পুল অটো-রিসেট হয়েছে)' : ''), 'success');
   await eaReloadAll();
@@ -108,22 +117,22 @@ async function assignSymbolManual(nomId) {
 
 async function assignSymbolLottery(nomId) {
   if (!confirm('লটারির মাধ্যমে স্বয়ংক্রিয়ভাবে একটি প্রতীক বরাদ্দ করতে চান?')) return;
-  const { data, error } = await sb.rpc('allocate_election_symbol', { p_nomination_id: nomId, p_symbol_id: null });
+  const c = eaRpcCreds();
+  const { data, error } = await sb.rpc('el_ec_allocate_symbol', {
+    p_nomination_id: nomId, p_symbol_id: null, p_member_code: c.p_member_code, p_password: c.p_password
+  });
   if (error || !data?.success) return hbToast(error?.message || data?.error || 'ব্যর্থ', 'error');
   hbToast(`🎲 লটারিতে প্রতীক "${data.symbol_name}" নির্বাচিত ও বরাদ্দ হয়েছে!`, 'success');
   await eaReloadAll();
 }
 
-/* Government-Style Printable A4 Nomination Copy Modal (BEPZA Applicant's Copy Style + Strict CEC Privacy Isolation) */
 function openGovNomCopy(idx) {
   const n = EA_NOMS[idx]; if (!n) return;
   const isCEC = EA_ROLE === 'cec';
   const logo = EA_SET.logo_url || HB_ORG_MAP['HBAYEF']?.logo_url || '';
   const stColor = n.status === 'approved' ? '#065F46' : (n.status === 'rejected' ? '#991B1B' : '#92400E');
   const stBg = n.status === 'approved' ? '#D1FAE5' : (n.status === 'rejected' ? '#FEE2E2' : '#FEF3C7');
-  const secC = n.sec_c || {};
-  const commits = Array.isArray(n.commitments) ? n.commitments : [];
-  const agrees = Array.isArray(n.agreements) ? n.agreements : [];
+  const secC = n.sec_c || {}, commits = Array.isArray(n.commitments) ? n.commitments : [], agrees = Array.isArray(n.agreements) ? n.agreements : [];
 
   const rejBanner = (!isCEC && n.status === 'rejected' && n.rejection_reason)
     ? `<div style="margin:12px 0;padding:10px 14px;border:2px solid #DC2626;border-radius:8px;background:#FEF2F2;color:#991B1B;font-size:12.5px"><b>বাতিলের কারণ (Rejection Reason):</b> ${esc(n.rejection_reason)}</div>` : '';
@@ -181,12 +190,8 @@ function openGovNomCopy(idx) {
       </div>
       <div style="font-size:11px;font-family:monospace;font-weight:700;background:rgba(0,0,0,.25);padding:4px 9px;border-radius:6px">HBAYEF-CSB-NF-001</div>
     </div>
-
-    <div style="text-align:center;margin:12px 0">
-      <span style="display:inline-block;padding:4px 16px;border:2px solid ${stColor};background:${stBg};color:${stColor};border-radius:6px;font-weight:800;font-size:12.5px">NOMINATION COPY [${esc(n.status).toUpperCase()}]</span>
-    </div>
+    <div style="text-align:center;margin:12px 0"><span style="display:inline-block;padding:4px 16px;border:2px solid ${stColor};background:${stBg};color:${stColor};border-radius:6px;font-weight:800;font-size:12.5px">NOMINATION COPY [${esc(n.status).toUpperCase()}]</span></div>
     ${rejBanner}
-
     <div style="border:1.5px solid #065F46;border-radius:10px;overflow:hidden">
       <div style="background:#065F46;color:#FEF08A;padding:6px 12px;font-weight:800;font-size:12.5px">${isCEC ? 'Approved Candidate Summary (CEC View)' : 'Section A: Basic Information'}</div>
       <div style="padding:10px 12px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start">
