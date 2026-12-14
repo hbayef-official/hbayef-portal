@@ -1,4 +1,4 @@
-/* HBAYEF Election Hub — Private Winner Posters, A4 Appointment Letters & Super Admin Settings */
+/* HBAYEF Unified Winner Documents (3 Posters + 3 A4 Letters) & Super Admin Election Settings */
 function renderWinnersTab() {
   if (!EA_CUR || EA_CUR.election_type !== 'central_leadership' || EA_CUR.status !== 'published') {
     $('tab-winners').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#A7F3D0">HBAYEF Central Leadership Election-এর ফলাফল প্রকাশিত (Published) হলে এখানে শীর্ষ ৩ বিজয়ীর ৩টি অভিনন্দন পোস্টার ও ৩টি অ্যাপয়েন্টমেন্ট লেটার অটো তৈরি হবে।</div>';
@@ -7,7 +7,7 @@ function renderWinnersTab() {
   const top3 = [...EA_NOMS].filter(x => x.final_rank && x.final_rank <= 3).sort((a, b) => a.final_rank - b.final_rank);
   $('tab-winners').innerHTML = `<div class="card-3d stack">
     <h2 class="bn" style="color:#F5DC7B;font-size:18px;font-weight:800">🏆 প্রাইভেট উইনার ডকুমেন্ট (শুধুমাত্র Super Admin, EC ও CEC প্যানেলে)</h2>
-    <div class="grid-3">${top3.map((w, i) => `<div class="stack" style="padding:14px;border-radius:14px;background:rgba(2,18,14,.78);border:1.5px solid #D4AF37">
+    <div class="grid-3">${top3.map((w, i) => `<div class="stack" style="padding:14px;border-radius:14px;background:rgba(3,12,28,.78);border:1.5px solid #D4AF37">
       <div style="display:flex;gap:10px;align-items:center">
         <img src="${esc(w.photo_url || '')}" style="width:58px;height:68px;object-fit:contain;border-radius:10px;background:#fff;border:2px solid #D4AF37">
         <div><span class="badge badge-gold">Rank #${w.final_rank}</span><div style="font-size:15px;font-weight:800;margin-top:3px">${esc(w.full_name)}</div><div style="font-size:11px;color:#6DD400;font-weight:700">${esc(w.elected_title)}</div></div>
@@ -76,44 +76,38 @@ function openAppointmentLetter(idx) {
   elOpenPrintModal(`Appointment_Letter_${w.member_code}`, html, true);
 }
 
-/* SUPER ADMIN SETTINGS: Logo, CEO/CEC/EC Signatures, EC/CEC Roles, Symbol Reset, Clean Expired Profiles & Leadership History */
 function renderSettingsTab() {
   $('tab-settings').innerHTML = `
     <div class="grid-2">
       <div class="card-3d stack">
-        <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🏛️ লোগো ও স্বাক্ষর আপলোড (Leadership &amp; Branding)</h3>
+        <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🏛️ নির্বাচন লোগো ও ৩ জনের স্বাক্ষর (Branding)</h3>
         ${[['logo_url','EC Official Logo'],['ceo_sig_url','Founder Chairman & CEO Signature'],['cec_sig_url','CEC Signature'],['ec_sig_url','EC Signature (ইসির স্বাক্ষর)']].map(([col, lbl]) => `
-          <div style="padding:10px;border-radius:12px;background:rgba(2,18,14,.75);border:1px solid rgba(212,175,55,.25)" class="stack">
+          <div style="padding:10px;border-radius:12px;background:rgba(3,12,28,.75);border:1px solid rgba(212,175,55,.25)" class="stack">
             <div class="row-between"><b style="font-size:12.5px">${lbl}</b>${EA_SET[col] ? `<img src="${esc(EA_SET[col])}" style="height:30px;background:#fff;padding:2px;border-radius:4px">` : '<span style="font-size:11px;color:#94A3B8">None</span>'}</div>
             <input type="file" accept="image/*" onchange="uploadElAsset('${col}',this.files[0])" class="inp" style="padding:6px;font-size:11.5px" />
           </div>`).join('')}
       </div>
 
-      <div class="card-3d stack">
-        <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🛡️ EC ও CEC রোল অ্যাসাইন (ইমেইল ভিত্তিক)</h3>
-        <form id="erole-form" class="stack">
-          <input id="er-email" type="email" required placeholder="Supabase Auth User Email *" class="inp" />
-          <div class="grid-2">
-            <input id="er-name" required placeholder="Full Name *" class="inp" />
-            <select id="er-role" class="inp"><option value="ec">EC (নির্বাচন কমিশন)</option><option value="cec">CEC (প্রধান নির্বাচন কমিশনার)</option><option value="super_admin">Super Admin</option></select>
-          </div>
-          <button type="submit" class="btn el-gold bn">রোল সেভ করুন</button>
-        </form>
-        <div class="stack" style="gap:6px">${EA_ROLES.map(r => `<div class="row-between" style="padding:7px 10px;border-radius:10px;background:rgba(2,18,14,.75);font-size:12px"><div><b>${esc(r.full_name || r.email)}</b> <span class="badge badge-gold" style="font-size:9.5px">${r.role}</span></div><button onclick="delElRole('${esc(r.email)}')" class="btn btn-danger" style="padding:2px 8px;font-size:10.5px">✕</button></div>`).join('')}</div>
-      </div>
+      <div class="stack">
+        <div class="card-3d stack">
+          <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🛡️ EC ও CEC নিয়োগ (প্রোফাইল-ভিত্তিক)</h3>
+          <p class="bn" style="font-size:12.5px;color:#CBD5E1">আলাদা লগইন বা পাসওয়ার্ড লাগবে না! ওপরের <b>👥 মেম্বার</b> ট্যাবে গিয়ে যেকোনো সদস্যের প্রোফাইলে <b>Election Commission (EC)</b> অথবা <b>Chief Election Commissioner (CEC)</b> যুক্ত করলেই তাঁর নিজের প্রোফাইলে নির্দিষ্ট ক্ষমতার ডেস্ক খুলে যাবে।</p>
+          <div><button onclick="swAdmTab('mem')" class="btn btn-green bn">👥 মেম্বার প্রোফাইল থেকে EC/CEC সিলেক্ট করুন →</button></div>
+        </div>
 
-      <div class="card-3d stack">
-        <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🏅 ৬৫টি প্রতীক পুল ও প্রোফাইল মেইনটেন্যান্স</h3>
-        <p class="bn" style="font-size:12.5px;color:#A7F3D0">বর্তমানে অ্যাভেইলেবল প্রতীক: <b>${EA_SYMS.filter(s => s.is_available).length} / 65</b></p>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button onclick="resetAll65Symbols()" class="btn btn-royal bn">🔄 সব ৬৫টি প্রতীক আনলক করুন</button>
-          <button onclick="runPurgeExpired()" class="btn btn-danger bn">🧹 Clean Expired Profiles</button>
+        <div class="card-3d stack">
+          <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🏅 ৬৫টি প্রতীক পুল ও প্রোফাইল ক্লিনআপ</h3>
+          <p class="bn" style="font-size:12.5px;color:#A7F3D0">বর্তমানে অ্যাভেইলেবল প্রতীক: <b>${EA_SYMS.filter(s => s.is_available).length} / 65</b></p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button onclick="resetAll65Symbols()" class="btn btn-royal bn">🔄 সব ৬৫টি প্রতীক আনলক</button>
+            <button onclick="runPurgeExpired()" class="btn btn-danger bn">🧹 Clean Expired Profiles</button>
+          </div>
         </div>
       </div>
 
-      <div class="card-3d stack">
-        <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🏆 সাবেক নেতৃত্ব (Manual Legacy Entry)</h3>
-        <form id="lh-form" class="grid-2">
+      <div class="card-3d stack" style="grid-column:1/-1">
+        <h3 class="bn" style="color:#F5DC7B;font-size:16px;font-weight:800">🏆 সাবেক নেতৃত্ব (Manual Legacy History Entry)</h3>
+        <form id="lh-form" class="grid-3">
           <input id="lh-yr" type="number" required value="2026" placeholder="Year" class="inp" />
           <input id="lh-tm" required value="Term 01" placeholder="Term (e.g. Term 01)" class="inp" />
           <input id="lh-nm" required placeholder="Leader Name *" class="inp" />
@@ -121,16 +115,10 @@ function renderSettingsTab() {
           <input id="lh-cd" placeholder="Member Code" class="inp" />
           <button type="submit" class="btn btn-green bn">➕ যুক্ত করুন</button>
         </form>
-        <div class="stack" style="max-height:170px;overflow-y:auto;gap:5px">${EA_HIST.map(h => `<div class="row-between" style="padding:6px 10px;border-radius:8px;background:rgba(2,18,14,.75);font-size:11.5px"><div><b>${esc(h.leader_name)}</b> — ${esc(h.designation)} (${h.election_year} ${esc(h.term_label)})</div><button onclick="delHist('${h.id}')" class="btn btn-danger" style="padding:2px 7px;font-size:10px">✕</button></div>`).join('')}</div>
+        <div class="stack" style="max-height:170px;overflow-y:auto;gap:5px">${EA_HIST.map(h => `<div class="row-between" style="padding:6px 10px;border-radius:8px;background:rgba(3,12,28,.75);font-size:11.5px"><div><b>${esc(h.leader_name)}</b> — ${esc(h.designation)} (${h.election_year} ${esc(h.term_label)})</div><button onclick="delHist('${h.id}')" class="btn btn-danger" style="padding:2px 7px;font-size:10px">✕</button></div>`).join('')}</div>
       </div>
     </div>`;
 
-  $('erole-form').onsubmit = async e => {
-    e.preventDefault();
-    const { error } = await sb.from('election_roles').upsert({ email: $('er-email').value.trim().toLowerCase(), full_name: $('er-name').value.trim(), role: $('er-role').value });
-    if (error) return hbToast(error.message, 'error');
-    e.target.reset(); hbToast('রোল সেভ হয়েছে!', 'success'); await eaReloadAll();
-  };
   $('lh-form').onsubmit = async e => {
     e.preventDefault();
     const { error } = await sb.from('election_leadership_history').insert({ election_year: parseInt($('lh-yr').value, 10), term_label: $('lh-tm').value.trim(), leader_name: $('lh-nm').value.trim(), designation: $('lh-ds').value.trim(), member_code: $('lh-cd').value.trim() });
@@ -148,7 +136,6 @@ async function uploadElAsset(col, file) {
     hbToast('আপলোড সফল হয়েছে!', 'success'); await eaReloadAll();
   } catch (err) { hbToast(err.message, 'error'); }
 }
-async function delElRole(em) { await sb.from('election_roles').delete().eq('email', em); hbToast('রোল অপসারিত।'); await eaReloadAll(); }
 async function resetAll65Symbols() { if (!confirm('সব ৬৫টি প্রতীক আনলক করবেন?')) return; await sb.from('election_symbols').update({ is_available: true }).neq('id', 0); hbToast('৬৫টি প্রতীক রিসেট হয়েছে!', 'success'); await eaReloadAll(); }
 async function runPurgeExpired() { const { data, error } = await sb.rpc('purge_expired_profiles'); if (error) return hbToast(error.message, 'error'); hbToast(`${data}টি মেয়াদোত্তীর্ণ প্রোফাইল মুছে ফেলা হয়েছে!`, 'success'); }
 async function delHist(id) { await sb.from('election_leadership_history').delete().eq('id', id); await eaReloadAll(); }
