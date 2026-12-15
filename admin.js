@@ -1,7 +1,7 @@
-/* HBAYEF Master Admin Engine — Members, Profile-Based Sub-Moderator & EC/CEC Control, Panels & Election Hub Integration */
+/* HBAYEF Master Admin Engine — Members, Panels, Vault Signatures, Points, Posters & Election Hub */
 const A_ORGS = ['HBAYEF', 'TALENTOVA', 'GENIUS X', 'NB EXCELSTAR PLATFORM'];
 const A_STATS = ['Pending', 'Active', 'Inactive', 'Suspended', 'Former'];
-let A_MEMS = [], A_DES = {}, A_PANELS = [], A_ROLES = [], A_ORGLIST = [], A_LOGS = [];
+let A_MEMS = [], A_DES = {}, A_PANELS = [], A_ROLES = [], A_ORGLIST = [], A_LOGS = [], A_VAULT_SIGS = [];
 let A_SIG = { signature_url: null, signer_title: 'Founder Chairman & CEO', signature_pin: '2027' };
 
 function showAdmView(id) {
@@ -10,15 +10,25 @@ function showAdmView(id) {
 }
 
 function swAdmTab(t) {
-  ['mem', 'pan', 'el', 'set', 'log'].forEach(x => {
-    $('ap-' + x).classList.toggle('hidden', x !== t);
-    $('at-' + x).className = 'btn bn ' + (x === t ? 'btn-green' : (x === 'log' ? 'btn-ghost' : 'btn-royal'));
+  const allTabs = ['mem', 'pts', 'pst', 'doc', 'el', 'hr', 'pan', 'set', 'log'];
+  const ghostTabs = ['pan', 'set', 'log'];
+  allTabs.forEach(x => {
+    if ($('ap-' + x)) $('ap-' + x).classList.toggle('hidden', x !== t);
+    if ($('at-' + x)) $('at-' + x).className = 'btn bn ' + (x === t ? 'btn-green' : (ghostTabs.includes(x) ? 'btn-ghost' : 'btn-royal'));
   });
+  if (t === 'pts' && typeof mountPointsSheet === 'function') mountPointsSheet();
+  if (t === 'pst' && typeof mountPosterStudio === 'function') mountPosterStudio();
+  if (t === 'doc') {
+    if (typeof mountDocGenerator === 'function') mountDocGenerator();
+    else $('ap-doc').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#A6F456">📄 ধাপ C-এ অফিশিয়াল ডকুমেন্ট জেনারেটর (সার্টিফিকেট, অ্যাপয়েন্টমেন্ট/অ্যাপ্রিশিয়েশন লেটার ও চিরস্থায়ী QR ভেরিফিকেশন) যুক্ত হবে।</div>';
+  }
+  if (t === 'hr') {
+    if (typeof mountHrTeamHub === 'function') mountHrTeamHub();
+    else $('ap-hr').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#A6F456">🗓️ ধাপ D-এ HR ছুটি অনুমোদন, গোপন CEO ইনবক্স ও প্রতিটি পেজের টিম শোকেস ম্যানেজার যুক্ত হবে।</div>';
+  }
   if (t === 'el' && !$('ap-el').dataset.mounted) {
     $('ap-el').dataset.mounted = '1';
-    if (typeof mountElectionDesk === 'function') {
-      mountElectionDesk('ap-el', { mode: 'master' });
-    }
+    if (typeof mountElectionDesk === 'function') mountElectionDesk('ap-el', { mode: 'master' });
   }
 }
 
@@ -46,13 +56,13 @@ $('adm-login-form').onsubmit = async e => {
     $('al-email').value = ''; $('al-pass').value = '';
     if (await verifyMasterAccess()) hbToast('মাস্টার অ্যাডমিন আনলক হয়েছে!', 'success');
   } catch (err) { hbToast('লগইন ব্যর্থ: ' + err.message, 'error'); }
-  finally { btn.disabled = false; btn.textContent = 'Unlock Control Center'; }
+  finally { btn.disabled = false; btn.textContent = 'Unlock Foundation OS'; }
 };
 
 async function adminLogout() { await sb.auth.signOut(); showAdmView('a-login'); hbToast('লগআউট সম্পন্ন।'); }
 
 async function loadAllAdminData() {
-  const [mR, dR, nR, oR, sR, pR, rR, lR] = await Promise.all([
+  const [mR, dR, nR, oR, sR, pR, rR, lR, vR] = await Promise.all([
     sb.from('members').select('*').order('created_at', { ascending: false }),
     sb.from('member_designations').select('*').order('slot_number'),
     sb.from('notices').select('*').order('created_at', { ascending: false }),
@@ -60,13 +70,16 @@ async function loadAllAdminData() {
     sb.from('admin_settings').select('*').eq('id', 1).single(),
     sb.from('portal_panels').select('*').order('created_at'),
     sb.from('member_panel_roles').select('*').eq('is_active', true),
-    sb.from('portal_activity_logs').select('*').order('created_at', { ascending: false }).limit(80)
+    sb.from('portal_activity_logs').select('*').order('created_at', { ascending: false }).limit(80),
+    sb.from('portal_signatures').select('*').order('id')
   ]);
   A_MEMS = mR.data || []; A_DES = {};
   (dR.data || []).forEach(x => { (A_DES[x.member_id] = A_DES[x.member_id] || []).push(x); });
   A_ORGLIST = oR.data || []; if (sR.data) A_SIG = sR.data;
-  A_PANELS = pR.data || []; A_ROLES = rR.data || []; A_LOGS = lR.data || [];
+  A_PANELS = pR.data || []; A_ROLES = rR.data || []; A_LOGS = lR.data || []; A_VAULT_SIGS = vR.data || [];
   renderMembers(); renderPanelsOverview(); renderNotices(nR.data || []); renderLogos(); renderSigPreview(); renderLogs();
+  if (typeof renderVaultSignatures === 'function') renderVaultSignatures();
+  if (typeof renderBirthdayAlertBanner === 'function') renderBirthdayAlertBanner();
 }
 
 function getMemberRoles(mid) { return A_ROLES.filter(r => r.member_id === mid); }
@@ -110,11 +123,11 @@ function openEditModal(mid) {
   mod.innerHTML = `<div class="card-3d stack" style="max-width:760px;width:100%;margin:auto;background:#071B3E">
     <div class="row-between"><h2 style="font-size:18px;font-weight:800;color:#6DD400">Member Profile &amp; Panel Role</h2><button onclick="closeEditModal()" class="btn btn-ghost" style="padding:4px 10px">✕</button></div>
     <div class="stack" style="padding:12px;border-radius:14px;background:rgba(0,56,140,.25);border:1px solid rgba(109,212,0,.4)">
-      <div class="bn" style="font-size:13px;font-weight:800;color:#A6F456">🛡️ প্যানেল, EC / CEC ও সাব-মডারেটর নিয়ন্ত্রণ (১ ক্লিকে যুক্ত/বাতিল)</div>
+      <div class="bn" style="font-size:13px;font-weight:800;color:#A6F456">🛡️ প্যানেল, EC / CEC / HR ও সাব-মডারেটর নিয়ন্ত্রণ (১ ক্লিকে যুক্ত/বাতিল)</div>
       <div id="mp-assigned-list" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <select id="mp-panel-sel" class="inp" style="flex:1.4;min-width:160px">${A_PANELS.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
-        <select id="mp-role-sel" class="inp" style="flex:1;min-width:125px"><option value="moderator">Moderator / Officer</option><option value="sub_moderator">Sub-Moderator</option></select>
+        <select id="mp-role-sel" class="inp" style="flex:1;min-width:125px"><option value="moderator">Officer / Moderator</option><option value="sub_moderator">Sub-Moderator</option></select>
         <button type="button" onclick="assignPanelRole('${m.id}')" class="btn btn-green bn">➕ যুক্ত করুন</button>
       </div>
     </div>
@@ -150,7 +163,7 @@ function renderModalRoles(mid) {
   el.innerHTML = list.length ? list.map(r => {
     const p = A_PANELS.find(x => x.id === r.panel_id);
     return `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#041026;border:1px solid #6DD400;font-size:11.5px">
-      <b>${esc(p ? p.name : r.panel_id)}</b> <span style="color:#A6F456">(${r.role_level === 'moderator' ? 'Moderator' : 'Sub-Mod'})</span>
+      <b>${esc(p ? p.name : r.panel_id)}</b> <span style="color:#A6F456">(${r.role_level === 'moderator' ? 'Officer/Mod' : 'Sub-Mod'})</span>
       <button type="button" onclick="revokePanelRole('${r.id}','${mid}')" style="background:none;border:none;color:#FCA5A5;font-weight:800;cursor:pointer">✕</button>
     </div>`;
   }).join('') : '<div class="bn" style="font-size:12px;color:#94A3B8">কোনো প্যানেলে যুক্ত নেই।</div>';
@@ -215,7 +228,7 @@ function renderPanelsOverview() {
       <div class="stack" style="gap:6px">${assigned.length ? assigned.map(r => {
         const m = A_MEMS.find(x => x.id === r.member_id);
         return `<div class="row-between" style="padding:7px 10px;border-radius:10px;background:rgba(3,12,28,.75);border:1px solid rgba(109,212,0,.22);font-size:12px">
-          <div><b>${esc(m ? m.full_name_en : 'Member')}</b> <span style="color:#6DD400">(${r.role_level === 'moderator' ? 'Moderator' : 'Sub-Mod'})</span></div>
+          <div><b>${esc(m ? m.full_name_en : 'Member')}</b> <span style="color:#6DD400">(${r.role_level === 'moderator' ? 'Officer/Mod' : 'Sub-Mod'})</span></div>
           <button onclick="revokePanelRole('${r.id}','${r.member_id}')" class="btn btn-danger" style="padding:3px 8px;font-size:10.5px">Remove</button>
         </div>`;
       }).join('') : '<div class="bn" style="font-size:12px;color:#64748B">কোনো মডারেটর যুক্ত নেই।</div>'}</div>
