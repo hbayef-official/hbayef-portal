@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Master Admin — HBAYEF Foundation</title>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>Master Admin — HBAYEF Foundation OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <link rel="stylesheet" href="theme.css?v=6" />
+  <link rel="stylesheet" href="theme.css?v=7" />
   <style>
     .el-gold { background: linear-gradient(135deg, #F5DC7B, #D4AF37 55%, #B48919); color: #04221A; font-weight: 800; }
     .stat-card { padding: 14px; border-radius: 14px; background: rgba(3, 12, 28, 0.78); border: 1px solid rgba(109, 212, 0, 0.32); text-align: center; }
     .stat-num { font-size: 24px; font-weight: 800; color: #A6F456; line-height: 1.1; }
+    .pts-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .pts-tbl th { background: #00388C; color: #fff; padding: 9px 8px; text-align: left; font-weight: 700; white-space: nowrap; border-bottom: 2px solid #4FA300; }
+    .pts-tbl td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,.1); vertical-align: middle; }
+    .pts-tbl tr:hover td { background: rgba(0, 56, 140, 0.22); }
+    .pts-inp { width: 76px; padding: 5px 7px; border-radius: 8px; border: 1.5px solid rgba(109,212,0,.45); background: #041026; color: #fff; font-weight: 700; text-align: center; }
     @media print {
       body * { visibility: hidden !important; }
       #el-print-area, #el-print-area * { visibility: visible !important; }
@@ -33,20 +38,20 @@
       <a href="index.html" class="brand-link">
         <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
         <div>
-          <div class="brand-title">HBAYEF <span>MASTER ADMIN</span></div>
+          <div class="brand-title">HBAYEF <span>FOUNDATION OS</span></div>
           <div class="brand-sub">Founder Chairman &amp; CEO Unified Control Center</div>
         </div>
       </a>
       <nav class="nav-links">
         <a href="index.html" class="btn btn-ghost">Home</a>
         <a href="member.html" class="btn btn-ghost">Member</a>
-        <a href="election.html" class="btn btn-ghost bn">🗳️ পাবলিক নির্বাচন</a>
+        <a href="election.html" class="btn btn-ghost bn">🗳️ নির্বাচন</a>
         <button id="adm-logout-btn" onclick="adminLogout()" class="btn btn-danger hidden">Logout</button>
       </nav>
     </div>
   </header>
 
-  <main class="wrap stack no-print" style="position:relative;z-index:10;flex:1;padding-top:26px;padding-bottom:48px">
+  <main class="wrap stack no-print" style="position:relative;z-index:10;flex:1;padding-top:24px;padding-bottom:48px">
     <div id="a-load" class="card-3d" style="max-width:440px;width:100%;margin:30px auto;text-align:center">
       <div class="bn" style="font-size:14px;color:#A6F456;font-weight:700">অ্যাডমিন সেশন যাচাই হচ্ছে...</div>
     </div>
@@ -60,26 +65,36 @@
       <form id="adm-login-form" class="stack" autocomplete="off">
         <input id="al-email" type="email" required autocomplete="off" placeholder="Enter Admin Email *" class="inp" />
         <input id="al-pass" type="password" required autocomplete="off" placeholder="Enter Admin Password *" class="inp" />
-        <button id="al-btn" type="submit" class="btn btn-green" style="padding:12px;font-size:14px">Unlock Control Center</button>
+        <button id="al-btn" type="submit" class="btn btn-green" style="padding:12px;font-size:14px">Unlock Foundation OS</button>
       </form>
     </section>
 
     <section id="a-dash" class="stack hidden">
-      <div class="row-between">
-        <div>
-          <h1 style="font-size:24px;font-weight:800;color:#6DD400">HBAYEF Master Control Center</h1>
-          <div class="bn" style="font-size:12.5px;color:#CBD5E1">সব প্যানেল, মেম্বার, EC/CEC নির্বাচন হাব, সেটিংস ও অ্যাক্টিভিটি লগ — এক জায়গায়</div>
+      <!-- Auto Birthday Notification Banner -->
+      <div id="bday-alert-bar" class="hidden"></div>
+
+      <div class="card-3d stack" style="padding:16px 18px">
+        <div class="row-between">
+          <div>
+            <h1 style="font-size:22px;font-weight:800;color:#6DD400">HBAYEF Master Control Center</h1>
+            <div class="bn" style="font-size:12px;color:#CBD5E1">মেম্বার • পয়েন্ট শিট ও ৫.০০ GPA • অটো পোস্টার • ডকুমেন্ট জেনারেটর • নির্বাচন • HR ও ভল্ট</div>
+          </div>
+          <button onclick="loadAllAdminData()" class="btn btn-royal" style="padding:7px 13px;font-size:12px">↻ Refresh All</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:7px">
+        <div style="display:flex;flex-wrap:wrap;gap:7px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)">
           <button id="at-mem" onclick="swAdmTab('mem')" class="btn btn-green bn">👥 মেম্বার</button>
-          <button id="at-pan" onclick="swAdmTab('pan')" class="btn btn-royal bn">🛡️ প্যানেল ও দায়িত্ব</button>
+          <button id="at-pts" onclick="swAdmTab('pts')" class="btn btn-royal bn">📊 পয়েন্ট ও মার্কশিট</button>
+          <button id="at-pst" onclick="swAdmTab('pst')" class="btn btn-royal bn">🎨 পোস্টার ও জন্মদিন</button>
+          <button id="at-doc" onclick="swAdmTab('doc')" class="btn btn-royal bn">📄 ডকুমেন্ট জেনারেটর</button>
           <button id="at-el" onclick="swAdmTab('el')" class="btn btn-royal bn">🗳️ নির্বাচন হাব</button>
-          <button id="at-set" onclick="swAdmTab('set')" class="btn btn-royal bn">⚙️ সেটিংস</button>
-          <button id="at-log" onclick="swAdmTab('log')" class="btn btn-ghost bn">📜 অ্যাক্টিভিটি লগ</button>
+          <button id="at-hr" onclick="swAdmTab('hr')" class="btn btn-royal bn">🗓️ ছুটি, ইনবক্স ও টিম</button>
+          <button id="at-pan" onclick="swAdmTab('pan')" class="btn btn-ghost bn">🛡️ প্যানেল</button>
+          <button id="at-set" onclick="swAdmTab('set')" class="btn btn-ghost bn">⚙️ সেটিংস ও ভল্ট</button>
+          <button id="at-log" onclick="swAdmTab('log')" class="btn btn-ghost bn">📜 লগ</button>
         </div>
       </div>
 
-      <!-- TAB 1: Members & Profile-Based Role Assignment -->
+      <!-- TAB 1: Members -->
       <div id="ap-mem" class="stack">
         <div class="card-3d" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <input id="m-search" oninput="renderMembers()" placeholder="Search name, ID code, email, district..." class="inp" style="flex:1;min-width:200px" />
@@ -87,17 +102,31 @@
             <option value="ALL">All Statuses</option>
             <option>Pending</option><option>Active</option><option>Inactive</option><option>Suspended</option><option>Former</option>
           </select>
-          <button onclick="loadAllAdminData()" class="btn btn-royal">↻ Refresh</button>
         </div>
         <div id="m-grid" class="grid-2"></div>
       </div>
 
-      <!-- TAB 2: Panels & Assigned Moderators / EC / CEC -->
+      <!-- TAB 2: Points Sheet, 150-Pt Level & 5.00 GPA Marksheet -->
+      <div id="ap-pts" class="stack hidden"></div>
+
+      <!-- TAB 3: Auto Birthday & Best Board Member Poster Studio -->
+      <div id="ap-pst" class="stack hidden"></div>
+
+      <!-- TAB 4: Official Document Generator (Step C) -->
+      <div id="ap-doc" class="stack hidden"></div>
+
+      <!-- TAB 5: Unified Election Hub -->
+      <div id="ap-el" class="stack hidden"></div>
+
+      <!-- TAB 6: HR Leaves, Confidential CEO Inbox & Team Showcase (Step D) -->
+      <div id="ap-hr" class="stack hidden"></div>
+
+      <!-- TAB 7: Panels -->
       <div id="ap-pan" class="stack hidden">
         <div class="card-3d stack">
           <div>
             <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">➕ নতুন প্যানেল তৈরি করুন (Scalable Panels)</h2>
-            <p class="bn" style="font-size:12px;color:#CBD5E1;margin-top:2px">যেকোনো মেম্বারের প্রোফাইল থেকে ১ ক্লিকে EC, CEC, TALENTOVA, GENIUS X, NB EXCELSTAR PLATFORM বা নতুন যেকোনো প্যানেলে যুক্ত/বাতিল করুন।</p>
+            <p class="bn" style="font-size:12px;color:#CBD5E1;margin-top:2px">যেকোনো মেম্বারের প্রোফাইল থেকে ১ ক্লিকে EC, CEC, HR, TALENTOVA, GENIUS X, NB EXCELSTAR PLATFORM বা নতুন প্যানেলে যুক্ত/বাতিল করুন।</p>
           </div>
           <form id="new-panel-form" class="grid-3">
             <input id="np-id" required placeholder="Panel ID (e.g. CULTURAL_WING)" class="inp" />
@@ -110,64 +139,73 @@
         <div id="panels-overview" class="grid-2"></div>
       </div>
 
-      <!-- TAB 3: Integrated Election Hub (All Sub-Sections Inside Master Admin) -->
-      <div id="ap-el" class="stack hidden"></div>
-
-      <!-- TAB 4: Foundation Settings -->
-      <div id="ap-set" class="grid-2 hidden">
+      <!-- TAB 8: Settings & Global Logo + 6-Signature Vault -->
+      <div id="ap-set" class="stack hidden">
         <div class="card-3d stack">
-          <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">📢 নোটিশ বোর্ড (Scrolling Notice)</h2>
-          <form id="ntc-form" class="stack">
-            <input id="nt-title" required placeholder="নোটিশের শিরোনাম *" class="inp bn" />
-            <textarea id="nt-body" rows="3" required placeholder="সম্পূর্ণ নোটিশ লিখুন (ডান থেকে বামে মিডিয়াম গতিতে স্ক্রল হবে)..." class="inp bn"></textarea>
-            <button type="submit" class="btn btn-green">Publish Notice</button>
-          </form>
-          <div id="ntc-list" class="stack" style="max-height:240px;overflow-y:auto"></div>
-        </div>
-
-        <div class="card-3d stack">
-          <h2 style="font-size:17px;font-weight:800;color:#6DD400">🏛️ Organization Logos</h2>
-          <form id="logo-form" class="stack">
-            <select id="lg-org" class="inp">
-              <option value="HBAYEF">HBAYEF (Main Foundation)</option>
-              <option value="TALENTOVA">TALENTOVA</option>
-              <option value="GENIUS X">GENIUS X</option>
-              <option value="NB EXCELSTAR PLATFORM">NB EXCELSTAR PLATFORM</option>
-            </select>
-            <input id="lg-file" type="file" accept="image/*" required class="inp" />
-            <button type="submit" class="btn btn-green">Upload / Update Logo</button>
-          </form>
-          <div id="logo-grid" class="grid-2"></div>
-        </div>
-
-        <div class="card-3d stack" style="grid-column:1/-1">
-          <h2 style="font-size:17px;font-weight:800;color:#6DD400">✍️ PIN-Protected Authorized Signature</h2>
-          <div id="sig-lock" style="display:flex;gap:8px;max-width:340px">
-            <input id="sig-pin" type="password" placeholder="Enter PIN (default 2027)" class="inp" />
-            <button onclick="unlockSig()" class="btn btn-green">Unlock</button>
+          <div>
+            <span class="badge badge-green">Global Live-Synced Asset Vault</span>
+            <h2 class="bn" style="font-size:18px;font-weight:800;color:#6DD400;margin-top:6px">✍️ গ্লোবাল স্বাক্ষর ভল্ট (সার্টিফিকেট ৩টি + নির্বাচন ৩টি)</h2>
+            <p class="bn" style="font-size:12px;color:#CBD5E1;margin-top:2px">একবার নাম, পদবী ও স্বাক্ষর আপলোড/আপডেট করলেই আজীবন সব সার্টিফিকেট, মার্কশিট, লেটার ও স্লিপে স্বয়ংক্রিয়ভাবে আপডেট ভার্সন বসবে।</p>
           </div>
-          <div id="sig-unlock" class="grid-2 hidden">
-            <form id="sig-form" class="stack">
-              <input id="sg-title" required placeholder="Signer Title" class="inp" />
-              <input id="sg-file" type="file" accept="image/*" class="inp" />
-              <input id="sg-newpin" type="password" placeholder="Change PIN (optional)" class="inp" />
-              <button type="submit" class="btn btn-green">Save Signature</button>
+          <div id="vault-sig-grid" class="grid-2"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-3d stack">
+            <h2 style="font-size:17px;font-weight:800;color:#6DD400">🏛️ Organization &amp; Commission Logos</h2>
+            <form id="logo-form" class="stack">
+              <select id="lg-org" class="inp">
+                <option value="HBAYEF">HBAYEF (Main Foundation)</option>
+                <option value="TALENTOVA">TALENTOVA</option>
+                <option value="GENIUS X">GENIUS X</option>
+                <option value="NB EXCELSTAR PLATFORM">NB EXCELSTAR PLATFORM</option>
+                <option value="HBAYEF_EC">HBAYEF_EC (Election Commission)</option>
+              </select>
+              <input id="lg-file" type="file" accept="image/*" required class="inp" />
+              <button type="submit" class="btn btn-green">Upload / Update Logo</button>
             </form>
-            <div style="background:#fff;color:#041026;border:2px solid #4FA300;border-radius:14px;padding:18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center">
-              <img id="sg-prev" class="hidden" style="height:56px;object-fit:contain;mix-blend-mode:multiply" alt="Signature" />
-              <div id="sg-none" style="font-size:12px;color:#64748B;padding:14px 0">No signature uploaded</div>
-              <div id="sg-tprev" style="border-top:1px solid #475569;width:180px;padding-top:4px;margin-top:6px;font-size:12px;font-weight:700"></div>
+            <div id="logo-grid" class="grid-2"></div>
+          </div>
+
+          <div class="card-3d stack">
+            <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">📢 নোটিশ বোর্ড (Scrolling Notice)</h2>
+            <form id="ntc-form" class="stack">
+              <input id="nt-title" required placeholder="নোটিশের শিরোনাম *" class="inp bn" />
+              <textarea id="nt-body" rows="3" required placeholder="সম্পূর্ণ নোটিশ লিখুন (ডান থেকে বামে স্ক্রল হবে)..." class="inp bn"></textarea>
+              <button type="submit" class="btn btn-green">Publish Notice</button>
+            </form>
+            <div id="ntc-list" class="stack" style="max-height:240px;overflow-y:auto"></div>
+          </div>
+
+          <div class="card-3d stack" style="grid-column:1/-1">
+            <h2 style="font-size:17px;font-weight:800;color:#6DD400">🪪 ID Card PIN-Protected Signature</h2>
+            <div id="sig-lock" style="display:flex;gap:8px;max-width:340px">
+              <input id="sig-pin" type="password" placeholder="Enter PIN (default 2027)" class="inp" />
+              <button onclick="unlockSig()" class="btn btn-green">Unlock</button>
+            </div>
+            <div id="sig-unlock" class="grid-2 hidden">
+              <form id="sig-form" class="stack">
+                <input id="sg-title" required placeholder="Signer Title" class="inp" />
+                <input id="sg-file" type="file" accept="image/*" class="inp" />
+                <input id="sg-newpin" type="password" placeholder="Change PIN (optional)" class="inp" />
+                <button type="submit" class="btn btn-green">Save ID Signature</button>
+              </form>
+              <div style="background:#fff;color:#041026;border:2px solid #4FA300;border-radius:14px;padding:18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                <img id="sg-prev" class="hidden" style="height:56px;object-fit:contain;mix-blend-mode:multiply" alt="Signature" />
+                <div id="sg-none" style="font-size:12px;color:#64748B;padding:14px 0">No signature uploaded</div>
+                <div id="sg-tprev" style="border-top:1px solid #475569;width:180px;padding-top:4px;margin-top:6px;font-size:12px;font-weight:700"></div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 5: Activity Logs -->
+      <!-- TAB 9: Activity Logs -->
       <div id="ap-log" class="card-3d stack hidden">
         <div class="row-between">
           <div>
             <h2 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">📜 অ্যাক্টিভিটি লগ (Activity Logs)</h2>
-            <p class="bn" style="font-size:12px;color:#CBD5E1">EC, CEC, সাব-মডারেটর বা অ্যাডমিন যে কাজই করুক—সবকিছুর রেকর্ড এখানে জমা থাকবে</p>
+            <p class="bn" style="font-size:12px;color:#CBD5E1">EC, CEC, HR, মডারেটর বা অ্যাডমিন যে কাজই করুক—সবকিছুর রেকর্ড এখানে জমা থাকবে</p>
           </div>
           <button onclick="loadAllAdminData()" class="btn btn-royal">↻ Refresh Logs</button>
         </div>
@@ -180,16 +218,18 @@
   <div id="rej-modal" class="modal-backdrop hidden no-print"></div>
 
   <footer class="site-footer no-print">
-    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). Master Admin Portal.</div>
+    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). Foundation OS.</div>
   </footer>
 
-  <script src="core.js?v=6"></script>
-  <script src="election-slips.js?v=6"></script>
-  <script src="el-admin-core.js?v=6"></script>
-  <script src="el-admin-ec.js?v=6"></script>
-  <script src="el-admin-cec.js?v=6"></script>
-  <script src="el-admin-docs.js?v=6"></script>
-  <script src="admin.js?v=6"></script>
-  <script src="admin-settings.js?v=6"></script>
+  <script src="core.js?v=7"></script>
+  <script src="election-slips.js?v=7"></script>
+  <script src="el-admin-core.js?v=7"></script>
+  <script src="el-admin-ec.js?v=7"></script>
+  <script src="el-admin-cec.js?v=7"></script>
+  <script src="el-admin-docs.js?v=7"></script>
+  <script src="admin.js?v=7"></script>
+  <script src="admin-settings.js?v=7"></script>
+  <script src="admin-points.js?v=7"></script>
+  <script src="admin-posters.js?v=7"></script>
 </body>
 </html>
