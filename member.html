@@ -3,13 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Member Portal — HBAYEF Foundation</title>
+  <title>Member Portal — HBAYEF Foundation OS</title>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="stylesheet" href="theme.css?v=5" />
+  <style>
+    .mp-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}
+    .mp-stat{padding:11px 13px;border-radius:12px;background:rgba(3,12,28,0.72);border:1px solid rgba(109,212,0,0.28)}
+    .mp-stat small{display:block;font-size:11px;color:#94A3B8;font-weight:700}
+    .mp-stat strong{font-size:19px;font-weight:800;color:#FFFFFF}
+    .mp-prog{height:7px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;margin-top:6px}
+    .mp-prog i{display:block;height:100%;background:#6DD400}
+    .mp-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+    .mp-tbl th{text-align:left;padding:9px;color:#6DD400;border-bottom:1px solid rgba(255,255,255,0.18);white-space:nowrap}
+    .mp-tbl td{padding:9px;border-bottom:1px solid rgba(255,255,255,0.08);color:#E2E8F0}
+    .mp-item{padding:12px;border-radius:12px;background:rgba(3,12,28,0.72);border:1px solid rgba(109,212,0,0.22);margin-bottom:9px}
+    .mp-cand{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(3,12,28,0.75);border:1.5px solid rgba(255,255,255,0.14);cursor:pointer;margin-bottom:8px}
+    .mp-cand.sel{border-color:#6DD400;background:rgba(79,163,0,0.18)}
+    .mp-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:800;color:#FFF}
+  </style>
 </head>
 <body>
   <div class="orb" style="width:320px;height:320px;background:#00388C;top:-90px;left:-90px"></div>
@@ -26,6 +41,7 @@
       </a>
       <nav class="nav-links">
         <a href="index.html" class="btn btn-ghost">Home</a>
+        <a href="verify.html" class="btn btn-ghost">Verify</a>
         <a href="election.html" class="btn btn-royal bn">🗳️ নির্বাচন</a>
         <button id="top-logout-btn" onclick="doLogout()" class="btn btn-danger hidden">Logout</button>
       </nav>
@@ -72,74 +88,7 @@
 
   <script src="core.js?v=5"></script>
   <script src="idcard.js?v=5"></script>
-  <script>
-    function safeResolveOrgs(des, orgs) {
-      if (typeof hbResolveOrgs === 'function') return hbResolveOrgs(des, orgs);
-      const mp = {};
-      (orgs || []).forEach(o => { mp[o.org_key] = o; });
-      const main = mp.HBAYEF || { org_key: 'HBAYEF', org_name: 'Hridoy Barua Akash Youth & Education Foundation', logo_url: null };
-      const wk = [...new Set((des || []).map(d => d.organization).filter(k => k && k !== 'HBAYEF'))];
-      return { main, wings: wk.map(k => mp[k] || { org_key: k, org_name: k, logo_url: null }) };
-    }
-
-    function showOnly(id) {
-      ['v-load', 'v-scan', 'v-login', 'v-dash'].forEach(v => $(v).classList.toggle('hidden', v !== id));
-      $('top-logout-btn').classList.toggle('hidden', id !== 'v-dash');
-    }
-
-    function renderDash(data) {
-      const m = data.member, ds = data.designations || [], panels = data.assigned_panels || [];
-      const { main, wings } = safeResolveOrgs(ds, data.organizations);
-      if (data.notices) hbRenderTicker(data.notices);
-
-      $('v-dash').innerHTML = `
-        <div class="row-between">
-          <div>
-            <h1 style="font-size:23px;font-weight:800;color:#6DD400">Member Dashboard</h1>
-            <div class="bn" style="font-size:12.5px;color:#CBD5E1">লগইন সেভ করা আছে • ${esc(m.full_name_en)} (${esc(m.member_code)})</div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:7px">
-            <button id="t-ov" onclick="swTab('ov')" class="btn btn-green">Overview</button>
-            <button id="t-id" onclick="swTab('id')" class="btn btn-royal bn">🪪 ৩ডি আইডি কার্ড</button>
-            <button id="t-pn" onclick="swTab('pn')" class="btn btn-royal bn">🛡️ আমার প্যানেল (${panels.length})</button>
-            <button id="t-pw" onclick="swTab('pw')" class="btn btn-ghost">Password</button>
-          </div>
-        </div>
-
-        <div id="p-ov" class="grid-3">
-          <div class="card-3d stack" style="grid-column:span 2">
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
-              <div style="width:106px;height:124px;border-radius:14px;border:2px solid #6DD400;background:#041026;overflow:hidden;flex-shrink:0"><img src="${esc(m.photo_url)}" style="width:100%;height:100%;object-fit:contain"></div>
-              <div style="flex:1;min-width:195px">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><h2 style="font-size:20px;font-weight:800">${esc(m.full_name_en)}</h2><span class="badge ${hbStatusBadge(m.status)}">${esc(m.status)}</span></div>
-                <div class="bn" style="font-size:15px;font-weight:700;color:#A6F456">${esc(m.full_name_bn)}</div>
-                <div style="margin-top:7px;font-size:12.5px;color:#CBD5E1;line-height:1.7">
-                  <div><b>ID:</b> <span style="color:#6DD400;font-family:monospace;font-weight:700">${esc(m.member_code)}</span> | <b>Joining:</b> ${m.joining_date ? esc(m.joining_date) : '—'}</div>
-                  <div><b>Org:</b> ${esc([main.org_name, ...wings.map(w => w.org_name)].join(' | '))}</div>
-                  <div><b>Blood:</b> <b style="color:#FCA5A5">${esc(m.blood_group)}</b> | <b>DOB:</b> ${esc(m.dob)}</div>
-                  <div><b>Location:</b> ${esc(m.district)}, ${esc(m.division)} | <b>Email:</b> ${esc(m.email)}</div>
-                </div>
-              </div>
-            </div>
-            <div style="padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
-              <div style="font-size:13px;font-weight:800;color:#6DD400;margin-bottom:8px">Assigned Designations</div>
-              <div class="grid-2">${ds.length ? ds.map(x => `<div style="padding:10px;border-radius:12px;background:rgba(3,12,28,0.7);border:1px solid rgba(109,212,0,0.22)"><div class="row-between"><span style="font-size:10px;font-weight:800;color:#93C5FD">${esc(x.organization)}</span>${x.is_primary ? '<span class="badge badge-green" style="font-size:9px;padding:1px 7px">PRIMARY</span>' : ''}</div><div style="font-size:13.5px;font-weight:700;margin-top:3px">${esc(x.title_full)}</div>${x.short_code ? `<div style="font-size:11px;color:#94A3B8">Code: ${esc(x.short_code)}</div>` : ''}</div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো পদবী যুক্ত হয়নি।</div>'}</div>
-            </div>
-          </div>
-          <div class="card-3d stack">
-            <div class="bn" style="font-size:14px;font-weight:800;color:#6DD400">📢 অফিশিয়াল নোটিশ</div>
-            <div class="stack" style="max-height:380px;overflow-y:auto">
-              ${(data.notices || []).length ? data.notices.map((n, i) => `<div onclick="hbOpenNoticeModal(${i})" style="padding:11px;border-radius:12px;background:rgba(3,12,28,0.72);border:1px solid rgba(109,212,0,0.2);cursor:pointer"><div class="bn" style="font-size:13px;font-weight:700;color:#A6F456">${esc(n.title)}</div><div class="bn" style="font-size:12px;color:#CBD5E1;margin-top:4px;white-space:pre-line">${esc(n.content)}</div></div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো নোটিশ নেই।</div>'}
-            </div>
-          </div>
-        </div>
-
-        <div id="p-id" class="card-3d hidden" style="text-align:center">
-          <h2 class="bn" style="font-size:20px;font-weight:800;color:#6DD400">৩ডি ডিজিটাল আইডি কার্ড</h2>
-          <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin:4px 0 18px">কার্ডে ক্লিক করে Front ও Back ফ্লিপ করুন।</p>
-          <div class="card-3d-stage" onclick="$('id-flip').classList.toggle('flipped')"><div id="id-flip" class="card-3d-flipper"><div id="live-f" class="card-face"></div><div id="live-b" class="card-face card-face-back"></div></div></div>
-          <div style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-            <button onclick="$('id-flip').classList.toggle('flipped')" class="btn btn-royal">🔄 Flip Card</button>
+click="$('id-flip').classList.toggle('flipped')" class="btn btn-royal">🔄 Flip Card</button>
             <button onclick="hbDownloadID('${esc(m.member_code)}','png')" class="btn btn-green">⬇️ Download PNG</button>
             <button onclick="hbDownloadID('${esc(m.member_code)}','pdf')" class="btn btn-ghost">📄 Download PDF</button>
           </div>
@@ -193,6 +142,482 @@
       ['ov', 'id', 'pn', 'pw'].forEach(x => {
         $('p-' + x).classList.toggle('hidden', x !== t);
         $('t-' + x).className = 'btn ' + (x === t ? 'btn-green' : (x === 'pw' ? 'btn-ghost' : 'btn-royal')) + (x === 'id' || x === 'pn' ? ' bn' : '');
+      });
+    }
+
+    function doLogout() { clearMemberCreds(); $('login-form').reset(); showOnly('v-login'); hbToast('লগআউট সম্পন্ন হয়েছে।'); }
+
+    $('login-form').onsubmit = async e => {
+      e.preventDefault();
+      const btn = $('lg-btn'); btn.disabled = true; btn.textContent = 'Logging in...';
+      try {
+        const res = await hbMemberLogin($('lg-id').value, $('lg-pass').value);
+        if (!res.success) return hbToast(res.error, 'error');
+        renderDash(res); hbToast('লগইন সেভ হয়েছে!', 'success');
+      } catch (err) { hbToast('সমস্যা: ' + err.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Login & Save Session'; }
+    };
+
+    async function loadScan(code) {
+      showOnly('v-scan');
+      $('v-scan').innerHTML = '<div class="card-3d" style="text-align:center">তথ্য লোড হচ্ছে...</div>';
+      try {
+        const { data, error } = await sb.rpc('verify_member_public', { p_member_code: code.trim() });
+        if (error) throw error;
+        if (!data?.found) return $('v-scan').innerHTML = '<div class="card-3d" style="text-align:center;color:#FCA5A5">কোনো তথ্য পাওয়া যায়নি।</div>';
+        const m = data.member, ds = data.designations || [], { main, wings } = safeResolveOrgs(ds, data.organizations);
+        $('v-scan').innerHTML = `<div class="card-3d stack">
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+            <div style="width:100px;height:118px;border-radius:14px;border:2px solid #6DD400;background:#041026;overflow:hidden;flex-shrink:0"><img src="${esc(m.photo_url)}" style="width:100%;height:100%;object-fit:contain"></div>
+            <div style="flex:1;min-width:185px">
+              <span class="badge ${hbStatusBadge(m.status)}">${esc(m.status)}</span>
+              <h2 style="font-size:20px;font-weight:800;margin-top:4px">${esc(m.full_name_en)}</h2>
+              <div class="bn" style="font-size:15px;font-weight:700;color:#A6F456">${esc(m.full_name_bn)}</div>
+              <div style="font-size:12.5px;color:#CBD5E1;margin-top:6px;line-height:1.65">
+                <div><b>ID:</b> <span style="color:#6DD400;font-family:monospace">${esc(m.member_code)}</span> | <b>Blood:</b> <b style="color:#FCA5A5">${esc(m.blood_group)}</b></div>
+                <div><b>Email:</b> ${esc(m.email)}</div>
+                <div><b>Location:</b> ${esc(m.district)}, ${esc(m.division)}</div>
+                <div><b>Org:</b> ${esc([main.org_name, ...wings.map(w => w.org_name)].join(' • '))}</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">${ds.map(x => `<span class="badge badge-blue">${esc(x.organization)}: ${esc(x.title_full)}</span>`).join('') || '<span class="badge badge-blue">Board Member</span>'}</div>
+          <div style="text-align:center"><a href="index.html" class="btn btn-green">Back Home</a></div>
+        </div>`;
+      } catch (err) { $('v-scan').innerHTML = `<div class="card-3d" style="color:#FCA5A5">${esc(err.message)}</div>`; }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await hbBootCommon();
+      const cardCode = new URLSearchParams(location.search).get('card');
+      if (cardCode) return loadScan(cardCode);
+      const saved = getSavedMemberCreds();
+      if (saved?.identifier && saved?.password) {
+        try { const res = await hbMemberLogin(saved.identifier, saved.password); if (res.success) return renderDash(res); } catch (_) {}
+      }
+      showOnly('v-login');
+    });
+  </script>
+</body>
+</html>
+  <script>
+    window._HUB = {
+      data: null,
+      bundleLoaded: false,
+      monthly: [],
+      legacy: [],
+      docs: [],
+      leaves: [],
+      inbox: [],
+      elections: [],
+      receipts: [],
+      picks: {}
+    };
+
+    const _HUB_MONTHS = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+    const _HUB_LV_META = {
+      pending_hr:   { label: 'HR পেন্ডিং', bg: '#D97706' },
+      hr_approved:  { label: 'HR অনুমোদিত (CEO বাকি)', bg: '#00388C' },
+      hr_rejected:  { label: 'HR বাতিল', bg: '#E10600' },
+      ceo_approved: { label: 'CEO চূড়ান্ত অনুমোদিত', bg: '#4FA300' },
+      ceo_rejected: { label: 'CEO বাতিল', bg: '#E10600' }
+    };
+
+    function hubCalcGPA(pts, maxPts = 500) {
+      const pct = maxPts > 0 ? Math.min(100, Math.max(0, (Number(pts || 0) / maxPts) * 100)) : 0;
+      if (pct >= 90) return { gpa: '5.00', grade: 'A+' };
+      if (pct >= 85) return { gpa: '4.50', grade: 'A' };
+      if (pct >= 80) return { gpa: '4.00', grade: 'A-' };
+      if (pct >= 75) return { gpa: '3.50', grade: 'B+' };
+      if (pct >= 70) return { gpa: '3.00', grade: 'B' };
+      if (pct >= 65) return { gpa: '2.50', grade: 'B-' };
+      if (pct >= 60) return { gpa: '2.00', grade: 'C+' };
+      if (pct >= 55) return { gpa: '1.50', grade: 'C' };
+      if (pct >= 50) return { gpa: '0.50', grade: 'D' };
+      return { gpa: '0.00', grade: 'F' };
+    }
+
+    function safeResolveOrgs(des, orgs) {
+      if (typeof hbResolveOrgs === 'function') return hbResolveOrgs(des, orgs);
+      const mp = {};
+      (orgs || []).forEach(o => { mp[o.org_key] = o; });
+      const main = mp.HBAYEF || { org_key: 'HBAYEF', org_name: 'Hridoy Barua Akash Youth & Education Foundation', logo_url: null };
+      const wk = [...new Set((des || []).map(d => d.organization).filter(k => k && k !== 'HBAYEF'))];
+      return { main, wings: wk.map(k => mp[k] || { org_key: k, org_name: k, logo_url: null }) };
+    }
+
+    function showOnly(id) {
+      ['v-load', 'v-scan', 'v-login', 'v-dash'].forEach(v => $(v).classList.toggle('hidden', v !== id));$('top-logout-btn').classList.toggle('hidden', id !== 'v-dash');
+    }
+
+    async function loadHubBundle(force) {
+      if (_HUB.bundleLoaded && !force) return;
+      const sv = getSavedMemberCreds();
+      const mid = _HUB.data?.member?.id;
+      if (sv?.identifier && sv?.password) {
+        try {
+          const { data: b, error } = await sb.rpc('get_member_hub_bundle', {
+            p_identifier: sv.identifier,
+            p_password: sv.password
+          });
+          if (!error && b && b.success !== false) {
+            _HUB.monthly = b.monthly_points || b.points || [];
+            _HUB.legacy = b.legacy_points || b.legacy || [];
+            _HUB.docs = b.documents || b.official_documents || b.docs || [];
+            _HUB.leaves = b.leave_requests || b.leaves || [];
+            _HUB.inbox = b.ceo_inbox || b.inbox || b.messages || [];
+            _HUB.elections = b.elections || b.active_elections || b.vip_elections || [];
+            _HUB.receipts = b.voter_receipts || b.receipts || [];
+          }
+        } catch (_) {}
+      }
+
+      if (mid) {
+        const jobs = [];
+        if (!_HUB.monthly.length) jobs.push(sb.from('member_monthly_points').select('*').eq('member_id', mid).order('point_year', { ascending: false }).order('point_month', { ascending: false }).then(r => { if (r.data) _HUB.monthly = r.data; }));
+        if (!_HUB.legacy.length) jobs.push(sb.from('member_points_legacy').select('*').eq('member_id', mid).then(r => { if (r.data) _HUB.legacy = r.data; }));
+        if (!_HUB.docs.length) jobs.push(sb.from('official_documents').select('*').eq('recipient_member_id', mid).eq('is_archived_deleted', false).order('created_at', { ascending: false }).then(r => { if (r.data) _HUB.docs = r.data; }));
+        if (!_HUB.leaves.length) jobs.push(sb.from('member_leave_requests').select('*').eq('member_id', mid).order('created_at', { ascending: false }).then(r => { if (r.data) _HUB.leaves = r.data; }));
+        if (!_HUB.inbox.length) jobs.push(sb.from('ceo_confidential_inbox').select('*').eq('member_id', mid).order('created_at', { ascending: false }).then(r => { if (r.data) _HUB.inbox = r.data; }));
+        await Promise.allSettled(jobs);
+      }
+
+      _HUB.bundleLoaded = true;
+      renderHubStatsBar();
+      renderPointsPanel();
+      renderDocsPanel();
+      renderLeavePanel();
+      renderInboxPanel();
+      renderElectionPanel();
+    }
+
+    function renderHubStatsBar() {
+      const box = $('ov-stats');
+      if (!box) return;
+      const yr = new Date().getFullYear() >= 2027 ? new Date().getFullYear() : 2027;
+      const yrRows = (_HUB.monthly || []).filter(r => Number(r.point_year) === yr);
+      const pts = yrRows.reduce((s, r) => s + Number(r.points || 0), 0);
+      const lvl = Math.floor(pts / 150) + 1;
+      const rem = 150 - (pts % 150);
+      const pct = Math.round(((pts % 150) / 150) * 100);
+      const g = hubCalcGPA(pts, Math.max(500, yrRows.length * 500));
+      const leg = (_HUB.legacy || []).reduce((s, r) => s + Number(r.legacy_points || 0), 0);
+      box.innerHTML = `
+        <div class="mp-stat"><small>${yr} মোট পয়েন্ট</small><strong>${pts} PTS</strong></div>
+        <div class="mp-stat"><small>লেভেল (১৫০/লেভেল)</small><strong>Level ${lvl}</strong><div class="mp-prog"><i style="width:${pct}%"></i></div><small style="margin-top:3px">পরবর্তী: +${rem} PTS</small></div>
+        <div class="mp-stat"><small>GPA (5.00 স্কেল)</small><strong style="color:#6DD400">${g.gpa} (${g.grade})</strong></div>
+        <div class="mp-stat"><small>২০২৬ লেগ্যাসি</small><strong>${leg} PTS</strong></div>`;
+    }
+
+    function renderDash(data) {
+      _HUB.data = data;
+      _HUB.bundleLoaded = false;
+      const m = data.member, ds = data.designations || [], panels = data.assigned_panels || [];
+      const { main, wings } = safeResolveOrgs(ds, data.organizations);
+      if (data.notices) hbRenderTicker(data.notices);
+
+      $('v-dash').innerHTML = `
+        <div class="row-between">
+          <div>
+            <h1 style="font-size:23px;font-weight:800;color:#6DD400">Member Dashboard</h1>
+            <div class="bn" style="font-size:12.5px;color:#CBD5E1">লগইন সেভ করা আছে • ${esc(m.full_name_en)} (${esc(m.member_code)})</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px">
+            <button id="t-ov" onclick="swTab('ov')" class="btn btn-green">Overview</button>
+            <button id="t-id" onclick="swTab('id')" class="btn btn-royal bn">🪪 আইডি কার্ড</button>
+            <button id="t-pt" onclick="swTab('pt')" class="btn btn-royal bn">⭐ পয়েন্ট ও GPA</button>
+            <button id="t-doc" onclick="swTab('doc')" class="btn btn-royal bn">📜 ডকুমেন্টস</button>
+            <button id="t-lv" onclick="swTab('lv')" class="btn btn-royal bn">📅 ছুটি আবেদন</button>
+            <button id="t-ib" onclick="swTab('ib')" class="btn btn-royal bn">🔒 CEO ইনবক্স</button>
+            <button id="t-el" onclick="swTab('el')" class="btn btn-royal bn">🗳️ ভোট ও মনোনয়ন</button>
+            <button id="t-pn" onclick="swTab('pn')" class="btn btn-royal bn">🛡️ প্যানেল (${panels.length})</button>
+            <button id="t-pw" onclick="swTab('pw')" class="btn btn-ghost">Password</button>
+          </div>
+        </div>
+
+        <div id="p-ov" class="grid-3">
+          <div class="card-3d stack" style="grid-column:span 2">
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+              <div style="width:106px;height:124px;border-radius:14px;border:2px solid #6DD400;background:#041026;overflow:hidden;flex-shrink:0"><img src="${esc(m.photo_url)}" style="width:100%;height:100%;object-fit:contain"></div>
+              <div style="flex:1;min-width:195px">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><h2 style="font-size:20px;font-weight:800">${esc(m.full_name_en)}</h2><span class="badge ${hbStatusBadge(m.status)}">${esc(m.status)}</span></div>
+                <div class="bn" style="font-size:15px;font-weight:700;color:#A6F456">${esc(m.full_name_bn)}</div>
+                <div style="margin-top:7px;font-size:12.5px;color:#CBD5E1;line-height:1.7">
+                  <div><b>ID:</b> <span style="color:#6DD400;font-family:monospace;font-weight:700">${esc(m.member_code)}</span> | <b>Joining:</b> ${m.joining_date ? esc(m.joining_date) : '—'}</div>
+                  <div><b>Org:</b> ${esc([main.org_name, ...wings.map(w => w.org_name)].join(' | '))}</div>
+                  <div><b>Blood:</b> <b style="color:#FCA5A5">${esc(m.blood_group)}</b> | <b>DOB:</b> ${esc(m.dob)}</div>
+                  <div><b>Location:</b> ${esc(m.district)}, ${esc(m.division)} | <b>Email:</b> ${esc(m.email)}</div>
+                </div>
+              </div>
+            </div>
+            <div id="ov-stats" class="mp-stat-grid"></div>
+            <div style="padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+              <div style="font-size:13px;font-weight:800;color:#6DD400;margin-bottom:8px">Assigned Designations</div>
+              <div class="grid-2">${ds.length ? ds.map(x => `<div style="padding:10px;border-radius:12px;background:rgba(3,12,28,0.7);border:1px solid rgba(109,212,0,0.22)"><div class="row-between"><span style="font-size:10px;font-weight:800;color:#93C5FD">${esc(x.organization)}</span>${x.is_primary ? '<span class="badge badge-green" style="font-size:9px;padding:1px 7px">PRIMARY</span>' : ''}</div><div style="font-size:13.5px;font-weight:700;margin-top:3px">${esc(x.title_full)}</div>${x.short_code ? `<div style="font-size:11px;color:#94A3B8">Code: ${esc(x.short_code)}</div>` : ''}</div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো পদবী যুক্ত হয়নি।</div>'}</div>
+            </div>
+          </div>
+          <div class="card-3d stack">
+            <div class="bn" style="font-size:14px;font-weight:800;color:#6DD400">📢 অফিশিয়াল নোটিশ</div>
+            <div class="stack" style="max-height:380px;overflow-y:auto">
+              ${(data.notices || []).length ? data.notices.map((n, i) => `<div onclick="hbOpenNoticeModal(${i})" style="padding:11px;border-radius:12px;background:rgba(3,12,28,0.72);border:1px solid rgba(109,212,0,0.2);cursor:pointer"><div class="bn" style="font-size:13px;font-weight:700;color:#A6F456">${esc(n.title)}</div><div class="bn" style="font-size:12px;color:#CBD5E1;margin-top:4px;white-space:pre-line">${esc(n.content)}</div></div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো নোটিশ নেই।</div>'}
+            </div>
+          </div>
+        </div>
+
+        <div id="p-id" class="card-3d hidden" style="text-align:center">
+          <h2 class="bn" style="font-size:20px;font-weight:800;color:#6DD400">৩ডি ডিজিটাল আইডি কার্ড</h2>
+          <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin:4px 0 18px">কার্ডে ক্লিক করে Front ও Back ফ্লিপ করুন।</p>
+          <div class="card-3d-stage" onclick="$('id-flip').classList.toggle('flipped')"><div id="id-flip" class="card-3d-flipper"><div id="live-f" class="card-face"></div><div id="live-b" class="card-face card-face-back"></div></div></div>
+          <div style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+            <button onclick="$('id-flip').classList.toggle('flipped')" class="btn btn-royal">🔄 Flip Card</button>
+            <button onclick="hbDownloadID('${esc(m.member_code)}','png')" class="btn btn-green">⬇️ Download PNG</button>
+            <button onclick="hbDownloadID('${esc(m.member_code)}','pdf')" class="btn btn-ghost">📄 Download PDF</button>
+          </div>
+        </div>
+
+        <div id="p-pt" class="card-3d stack hidden"></div>
+        <div id="p-doc" class="card-3d stack hidden"></div>
+        <div id="p-lv" class="grid-2 hidden"></div>
+        <div id="p-ib" class="grid-2 hidden"></div>
+        <div id="p-el" class="stack hidden"></div>
+
+        <div id="p-pn" class="card-3d stack hidden">
+          <div>
+            <h2 class="bn" style="font-size:19px;font-weight:800;color:#6DD400">🛡️ আপনার অ্যাসাইন্ড প্যানেলসমূহ</h2>
+            <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin-top:3px">মাস্টার অ্যাডমিন আপনাকে যে প্যানেলগুলোতে Moderator বা Sub-Moderator করেছেন তা এখানে দেখাবে।</p>
+          </div>
+          <div class="grid-3">
+            ${panels.length ? panels.map(p => `<div style="padding:16px;border-radius:16px;background:rgba(3,12,28,0.78);border:1px solid rgba(109,212,0,0.35)" class="stack">
+              <div class="row-between"><span class="badge badge-green">${p.role_level === 'moderator' ? 'Moderator' : 'Sub-Moderator'}</span><span class="badge badge-blue">${esc(p.category)}</span></div>
+              <div style="font-size:15.5px;font-weight:800">${esc(p.panel_name)}</div>
+              <a href="${p.panel_id.startsWith('ELECTION_') ? 'election-admin.html' : 'index.html#wings'}" class="btn btn-royal">Open Panel →</a>
+            </div>`).join('') : '<div class="bn" style="font-size:13px;color:#94A3B8">এখনো কোনো বিশেষ প্যানেল অ্যাসাইন করা হয়নি।</div>'}
+          </div>
+        </div>
+
+        <div id="p-pw" class="card-3d stack hidden" style="max-width:440px;width:100%;margin:0 auto">
+          <h2 style="font-size:18px;font-weight:800;color:#6DD400">Change Password</h2>
+          <form id="pw-form" class="stack">
+            <input id="pw-old" type="password" required placeholder="Current Password" class="inp" />
+            <input id="pw-new" type="password" required placeholder="New Password" class="inp" />
+            <button type="submit" class="btn btn-green">Update Password</button>
+          </form>
+        </div>`;
+
+      if (typeof hbBuildIDCard === 'function') {
+        const lc = hbBuildIDCard(data, 'lv'), ec = hbBuildIDCard(data, 'ex');
+        $('live-f').innerHTML = lc.front; $('live-b').innerHTML = lc.back;
+        $('exp-front').innerHTML = ec.front; $('exp-back').innerHTML = ec.back;
+        const qrUrl = `${location.origin}${location.pathname}?card=${encodeURIComponent(m.member_code)}`;
+        ['lv-qr', 'ex-qr'].forEach(id => { $(id).innerHTML = ''; new QRCode($(id), { text: qrUrl, width: 108, height: 108, colorDark: '#00388C', colorLight: '#FFFFFF' }); });
+      } else {
+        $('live-f').innerHTML = '<div class="card-3d bn" style="height:100%;display:flex;align-items:center;justify-content:center;color:#FCA5A5">idcard.js লোড হয়নি। ফাইলটি চেক করে রিফ্রেশ দিন।</div>';
+      }
+
+      $('pw-form').onsubmit = async e => {
+        e.preventDefault();
+        const np = $('pw-new').value;
+        const { data: r, error } = await sb.rpc('member_change_password', { p_member_code: m.member_code, p_old_password: $('pw-old').value, p_new_password: np });
+        if (error || !r?.success) return hbToast(error?.message || r?.error || 'ব্যর্থ হয়েছে', 'error');
+        const sv = getSavedMemberCreds(); if (sv) saveMemberCreds(sv.identifier, np);
+        e.target.reset(); hbToast('পাসওয়ার্ড পরিবর্তন হয়েছে!', 'success');
+      };
+
+      showOnly('v-dash');
+      loadHubBundle(true);
+    }
+  </script>
+    <script>
+    function renderPointsPanel() {
+      const el = $('p-pt');
+      if (!el) return;
+      const rows = (_HUB.monthly || []).map(r => {
+        const g = hubCalcGPA(r.points, 500);
+        const mn = _HUB_MONTHS[(Number(r.point_month) || 1) - 1] || r.point_month;
+        return `<tr><td><b>${mn} ${r.point_year}</b></td><td style="color:#6DD400;font-weight:800">${r.points} / 500</td><td><b>${g.gpa}</b> (${g.grade})</td><td>${esc(r.remarks || '—')}</td></tr>`;
+      }).join('');
+      const leg = (_HUB.legacy || []).map(l => `<div class="mp-item row-between"><span class="bn"><b>${l.legacy_year} লেগ্যাসি:</b> ${esc(l.note || 'Annual Record')}</span><b style="color:#6DD400">${l.legacy_points} PTS</b></div>`).join('');
+      el.innerHTML = `
+        <div class="row-between"><h2 class="bn" style="font-size:19px;font-weight:800;color:#6DD400">⭐ পয়েন্ট, লেভেল ও ৫.০০ GPA</h2><button onclick="loadHubBundle(true)" class="btn btn-ghost bn">রিফ্রেশ</button></div>
+        <div style="overflow-x:auto"><table class="mp-tbl"><thead><tr><th>মাস ও বছর</th><th>পয়েন্ট (০–৫০০)</th><th>GPA</th><th>মন্তব্য</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="bn" style="text-align:center;color:#94A3B8">এখনো কোনো মাসিক পয়েন্ট যুক্ত হয়নি।</td></tr>'}</tbody></table></div>
+        ${leg ? `<div><div class="bn" style="font-size:13px;font-weight:800;color:#A6F456;margin-bottom:6px">২০২৬ লেগ্যাসি আর্কাইভ</div>${leg}</div>` : ''}`;
+    }
+
+    function renderDocsPanel() {
+      const el = $('p-doc');
+      if (!el) return;
+      const list = (_HUB.docs || []).map(d => `
+        <div class="mp-item row-between">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#6DD400">${esc(d.organization || 'HBAYEF')} • ${esc(d.doc_subtype || d.doc_category || '')}</div>
+            <div style="font-size:15px;font-weight:800;margin-top:2px">${esc(d.title || 'Official Document')}</div>
+            <div style="font-size:12px;color:#94A3B8">Serial: <b style="color:#FFF">${esc(d.serial_no)}</b> | Date: ${esc(d.issue_date || '')}</div>
+          </div>
+          <a target="_blank" href="verify.html?code=${encodeURIComponent(d.serial_no)}" class="btn btn-green bn">ভেরিফাই / প্রিন্ট</a>
+        </div>`).join('');
+      el.innerHTML = `
+        <div class="row-between"><h2 class="bn" style="font-size:19px;font-weight:800;color:#6DD400">📜 আমার অফিশিয়াল ডকুমেন্টস</h2><a href="verify.html" class="btn btn-ghost bn">ভেরিফাই পোর্টাল</a></div>
+        <div>${list || '<div class="bn" style="font-size:13px;color:#94A3B8">আপনার নামে এখনো কোনো অফিশিয়াল ডকুমেন্ট ইস্যু হয়নি।</div>'}</div>`;
+    }
+
+    function renderLeavePanel() {
+      const el = $('p-lv');
+      if (!el) return;
+      const today = new Date().toISOString().slice(0, 10);
+      const list = (_HUB.leaves || []).map(r => {
+        const st = _HUB_LV_META[r.status] || { label: r.status || 'pending', bg: '#64748B' };
+        return `<div class="mp-item">
+          <div class="row-between"><b style="font-size:13px">${esc(r.leave_type || 'Leave')} (${esc(r.start_date)} → ${esc(r.end_date)})</b><span class="mp-pill" style="background:${st.bg}">${st.label}</span></div>
+          <div class="bn" style="font-size:12.5px;color:#CBD5E1;margin-top:5px">${esc(r.reason || '')}</div>
+          ${r.hr_note ? `<div class="bn" style="font-size:11.5px;color:#93C5FD;margin-top:4px"><b>HR:</b> ${esc(r.hr_note)}</div>` : ''}
+          ${r.ceo_note ? `<div class="bn" style="font-size:11.5px;color:#6DD400;margin-top:3px"><b>CEO:</b> ${esc(r.ceo_note)}</div>` : ''}
+        </div>`;
+      }).join('');
+      el.innerHTML = `
+        <div class="card-3d stack">
+          <h2 class="bn" style="font-size:18px;font-weight:800;color:#6DD400">📅 নতুন ছুটির আবেদন</h2>
+          <select id="lv-type" class="inp">
+            <option value="Exam / Academic Leave">পরীক্ষা / একাডেমিক ছুটি</option>
+            <option value="Medical Leave">অসুস্থতাজনিত ছুটি</option>
+            <option value="Personal / Family Leave">ব্যক্তিগত / পারিবারিক ছুটি</option>
+            <option value="Emergency Leave">জরুরি ছুটি</option>
+          </select>
+          <div class="grid-2"><input id="lv-start" type="date" class="inp" value="${today}" /><input id="lv-end" type="date" class="inp" value="${today}" /></div>
+          <textarea id="lv-reason" rows="3" class="inp" placeholder="ছুটির বিস্তারিত কারণ লিখুন..."></textarea>
+          <button onclick="hubSubmitLeave()" class="btn btn-green bn">HR-এ আবেদন পাঠান</button>
+        </div>
+        <div class="card-3d stack">
+          <h2 class="bn" style="font-size:18px;font-weight:800;color:#6DD400">আমার আবেদনের অবস্থা</h2>
+          <div>${list || '<div class="bn" style="font-size:13px;color:#94A3B8">কোনো ছুটির আবেদন নেই।</div>'}</div>
+        </div>`;
+    }
+
+    async function hubSubmitLeave() {
+      const mid = _HUB.data?.member?.id;
+      const start_date = $('lv-start').value, end_date = $('lv-end').value;
+      const leave_type = $('lv-type').value, reason = ($('lv-reason').value || '').trim();
+      if (!mid || !start_date || !end_date || !reason) return hbToast('তারিখ ও কারণ সঠিকভাবে লিখুন।', 'error');
+      const { error } = await sb.from('member_leave_requests').insert({ member_id: mid, start_date, end_date, leave_type, reason, status: 'pending_hr' });
+      if (error) return hbToast('আবেদন ব্যর্থ: ' + error.message, 'error');
+      hbToast('ছুটির আবেদন HR-এ জমা হয়েছে!', 'success');
+      await loadHubBundle(true);
+    }
+
+    function renderInboxPanel() {
+      const el = $('p-ib');
+      if (!el) return;
+      const list = (_HUB.inbox || []).map(m => `
+        <div class="mp-item">
+          <div class="row-between"><b style="font-size:13px;color:#A6F456">[${esc(m.category || 'Confidential')}] ${esc(m.subject || '')}</b><span style="font-size:11px;color:#94A3B8">${esc(String(m.created_at || '').slice(0, 10))}</span></div>
+          <div class="bn" style="font-size:12.5px;color:#E2E8F0;margin-top:5px;white-space:pre-line">${esc(m.message || '')}</div>
+          ${m.ceo_reply ? `<div class="bn" style="margin-top:7px;padding:8px 10px;border-radius:8px;background:rgba(79,163,0,0.2);border:1px solid #6DD400;font-size:12.5px;color:#ECFCCB"><b>CEO উত্তর:</b> ${esc(m.ceo_reply)}</div>` : `<div class="bn" style="font-size:11px;color:#94A3B8;margin-top:5px">স্ট্যাটাস: ${m.is_read ? 'CEO দেখেছেন' : 'অপেক্ষমাণ'}</div>`}
+        </div>`).join('');
+      el.innerHTML = `
+        <div class="card-3d stack">
+          <h2 class="bn" style="font-size:18px;font-weight:800;color:#6DD400">🔒 CEO গোপন ইনবক্স</h2>
+          <div class="bn" style="font-size:12px;color:#CBD5E1">এই বার্তা সরাসরি Founder Chairman &amp; CEO ছাড়া আর কেউ দেখতে পারবেন না।</div>
+          <select id="ib-cat" class="inp">
+            <option value="Suggestion">সাংগঠনিক পরামর্শ</option>
+            <option value="Complaint">অভিযোগ / ডিসিপ্লিন</option>
+            <option value="Personal Matter">ব্যক্তিগত বিষয়</option>
+            <option value="Leadership Feedback">নেতৃত্ব সংক্রান্ত মতামত</option>
+          </select>
+          <input id="ib-sub" class="inp" placeholder="শিরোনাম (Subject) *" />
+          <textarea id="ib-msg" rows="4" class="inp" placeholder="আপনার গোপন বার্তা লিখুন..."></textarea>
+          <button onclick="hubSendInbox()" class="btn btn-green bn">CEO-কে গোপন বার্তা পাঠান</button>
+        </div>
+        <div class="card-3d stack">
+          <h2 class="bn" style="font-size:18px;font-weight:800;color:#6DD400">প্রেরিত বার্তা ও CEO উত্তর</h2>
+          <div>${list || '<div class="bn" style="font-size:13px;color:#94A3B8">কোনো গোপন বার্তা পাঠানো হয়নি।</div>'}</div>
+        </div>`;
+    }
+
+    async function hubSendInbox() {
+      const mid = _HUB.data?.member?.id;
+      const category = $('ib-cat').value, subject = ($('ib-sub').value || '').trim(), message = ($('ib-msg').value || '').trim();
+      if (!mid || !subject || !message) return hbToast('শিরোনাম ও বার্তা লিখুন।', 'error');
+      const { error } = await sb.from('ceo_confidential_inbox').insert({ member_id: mid, category, subject, message, is_read: false });
+      if (error) return hbToast('পাঠানো ব্যর্থ: ' + error.message, 'error');
+      hbToast('গোপন বার্তা সরাসরি CEO ইনবক্সে পৌঁছেছে!', 'success');
+      await loadHubBundle(true);
+    }
+
+    function renderElectionPanel() {
+      const el = $('p-el');
+      if (!el) return;
+      const els = _HUB.elections || [];
+      const recMap = {};
+      (_HUB.receipts || []).forEach(r => { if (r.election_id) recMap[r.election_id] = r; });
+
+      const cards = els.map(e => {
+        const eid = e.id || e.election_id, maxSel = Number(e.max_votes || e.max_choices || 3);
+        const rec = e.voter_receipt || recMap[eid] || null, cands = e.candidates || [], picked = _HUB.picks[eid] || [];
+        const candHtml = cands.map(c => {
+          const cid = c.id || c.candidate_id, isSel = picked.includes(cid);
+          return `<div class="mp-cand ${isSel ? 'sel' : ''}" onclick="hubTogglePick('${eid}','${cid}',${maxSel})">
+            <input type="checkbox" ${isSel ? 'checked' : ''} style="pointer-events:none" />
+            <div><b style="color:#FFF">${esc(c.full_name || c.name || c.candidate_name)}</b><div style="font-size:11.5px;color:#A6F456">${esc(c.target_position || c.position || 'Central Leadership')}${c.candidate_number ? ' • #' + esc(c.candidate_number) : ''}</div></div>
+          </div>`;
+        }).join('');
+        return `<div class="card-3d stack">
+          <div class="row-between"><div><h3 style="font-size:17px;font-weight:800;color:#6DD400">${esc(e.title || e.name || 'HBAYEF Central Election')}</h3><div style="font-size:12px;color:#CBD5E1">${esc(e.term_label || '4-Month Term')} • Status: <b>${esc(e.status || 'active')}</b></div></div><a href="election.html" class="btn btn-ghost bn">নির্বাচন ডেস্ক</a></div>
+          ${rec ? `<div class="mp-item" style="border-color:#6DD400"><b class="bn" style="color:#6DD400">আপনার ভোট সফলভাবে গৃহীত হয়েছে!</b><div style="font-size:12.5px;margin-top:4px">Receipt: <b style="font-family:monospace">${esc(rec.receipt_code || rec)}</b></div><a target="_blank" href="verify.html?code=${encodeURIComponent(rec.receipt_code || rec)}" class="btn btn-green bn" style="margin-top:8px;display:inline-block">রিসিট যাচাই করুন</a></div>`
+            : (cands.length ? `<div class="bn" style="font-size:12.5px;color:#CBD5E1">সর্বোচ্চ <b>${maxSel}</b> জন প্রার্থী বাছাই করুন (${picked.length}/${maxSel}):</div><div>${candHtml}</div><button onclick="hubCastVote('${eid}')" class="btn btn-green bn">গোপন ভোট নিশ্চিত করুন</button>`
+              : `<div class="bn" style="font-size:12.5px;color:#94A3B8">এই নির্বাচনের ব্যালট এখনো চালু হয়নি।</div>`)}
+        </div>`;
+      }).join('');
+
+      const opts = els.map(e => `<option value="${e.id || e.election_id}">${esc(e.title || e.name || 'Active Election')}</option>`).join('');
+      el.innerHTML = (cards || '<div class="card-3d bn" style="text-align:center;color:#94A3B8">বর্তমানে কোনো সক্রিয় নির্বাচন নেই।</div>') + `
+        <div class="card-3d stack">
+          <h3 class="bn" style="font-size:17px;font-weight:800;color:#6DD400">📝 প্রোফাইল থেকে মনোনয়ন জমা দিন</h3>
+          <div class="grid-2">
+            <select id="nm-el" class="inp">${opts || '<option value="">সক্রিয় নির্বাচন নেই</option>'}</select>
+            <select id="nm-pos" class="inp">
+              <option value="Central President">Central President</option>
+              <option value="Vice President">Vice President</option>
+              <option value="Board Administration, Discipline & Member Affairs Commissioner">Board Administration, Discipline &amp; Member Affairs Commissioner</option>
+            </select>
+          </div>
+          <textarea id="nm-man" rows="3" class="inp" placeholder="আপনার নির্বাচনী ইশতেহার ও ৪ মাসের কর্মপরিকল্পনা লিখুন..."></textarea>
+          <button onclick="hubSubmitNom()" class="btn btn-royal bn">মনোনয়নপত্র জমা দিন</button>
+        </div>`;
+    }
+
+    function hubTogglePick(eid, cid, maxSel) {
+      const arr = _HUB.picks[eid] || [], idx = arr.indexOf(cid);
+      if (idx >= 0) arr.splice(idx, 1);
+      else { if (arr.length >= maxSel) return hbToast(`সর্বোচ্চ ${maxSel} জন নির্বাচন করা যাবে।`, 'error'); arr.push(cid); }
+      _HUB.picks[eid] = arr;
+      renderElectionPanel();
+    }
+
+    async function hubCastVote(eid) {
+      const sv = getSavedMemberCreds(), picks = _HUB.picks[eid] || [];
+      if (!sv) return hbToast('আবার লগইন করুন।', 'error');
+      if (!picks.length) return hbToast('কমপক্ষে একজন প্রার্থী নির্বাচন করুন।', 'error');
+      if (!confirm('একবার ভোট দিলে আর পরিবর্তন করা যাবে না। নিশ্চিত?')) return;
+      const { data, error } = await sb.rpc('cast_profile_vote', { p_election_id: eid, p_identifier: sv.identifier, p_password: sv.password, p_target_ids: picks });
+      if (error || data?.success === false) return hbToast(data?.message || error?.message || 'ভোট ব্যর্থ হয়েছে।', 'error');
+      hbToast(`ভোট সফল! রিসিট: ${data?.receipt_code || 'CONFIRMED'}`, 'success');
+      await loadHubBundle(true);
+    }
+
+    async function hubSubmitNom() {
+      const sv = getSavedMemberCreds(), election_id = $('nm-el').value, target_position = $('nm-pos').value, manifesto = ($('nm-man').value || '').trim();
+      if (!sv || !election_id || !manifesto) return hbToast('নির্বাচন ও ইশতেহার সঠিকভাবে পূরণ করুন।', 'error');
+      const { data, error } = await sb.rpc('submit_profile_nomination', { p_identifier: sv.identifier, p_password: sv.password, p_data: { election_id, target_position, manifesto } });
+      if (error || data?.success === false) return hbToast(data?.message || error?.message || 'মনোনয়ন ব্যর্থ হয়েছে।', 'error');
+      hbToast(`মনোনয়ন গৃহীত! নং: ${data?.candidate_number || 'PENDING'}`, 'success');
+      await loadHubBundle(true);
+    }
+
+    function swTab(t) {
+      const all = ['ov', 'id', 'pt', 'doc', 'lv', 'ib', 'el', 'pn', 'pw'];
+      const bnTabs = ['id', 'pt', 'doc', 'lv', 'ib', 'el', 'pn'];
+      all.forEach(x => {
+        $('p-' + x).classList.toggle('hidden', x !== t);
+        $('t-' + x).className = 'btn ' + (x === t ? 'btn-green' : (x === 'pw' ? 'btn-ghost' : 'btn-royal')) + (bnTabs.includes(x) ? ' bn' : '');
       });
     }
 
