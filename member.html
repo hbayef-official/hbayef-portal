@@ -297,93 +297,6 @@
 
         <div id="p-pt" class="card-3d stack hidden"></div>
         <div id="p-doc" class="card-3d stack hidden"></div>
-        <div id}
-
-    function renderHubStatsBar() {
-      const box = $('ov-stats');
-      if (!box) return;
-      const yr = new Date().getFullYear() >= 2027 ? new Date().getFullYear() : 2027;
-      const yrRows = (_HUB.monthly || []).filter(r => Number(r.point_year) === yr);
-      const pts = yrRows.reduce((s, r) => s + Number(r.points || 0), 0);
-      const lvl = Math.floor(pts / 150) + 1;
-      const rem = 150 - (pts % 150);
-      const pct = Math.round(((pts % 150) / 150) * 100);
-      const g = hubCalcGPA(pts, Math.max(500, yrRows.length * 500));
-      const leg = (_HUB.legacy || []).reduce((s, r) => s + Number(r.legacy_points || 0), 0);
-      box.innerHTML = `
-        <div class="mp-stat"><small>${yr} মোট পয়েন্ট</small><strong>${pts} PTS</strong></div>
-        <div class="mp-stat"><small>লেভেল (১৫০/লেভেল)</small><strong>Level ${lvl}</strong><div class="mp-prog"><i style="width:${pct}%"></i></div><small style="margin-top:3px">পরবর্তী: +${rem} PTS</small></div>
-        <div class="mp-stat"><small>GPA (5.00 স্কেল)</small><strong style="color:#6DD400">${g.gpa} (${g.grade})</strong></div>
-        <div class="mp-stat"><small>২০২৬ লেগ্যাসি</small><strong>${leg} PTS</strong></div>`;
-    }
-
-    function renderDash(data) {
-      _HUB.data = data;
-      const m = data.member, ds = data.designations || [], panels = data.assigned_panels || [];
-      const { main, wings } = safeResolveOrgs(ds, data.organizations);
-      if (data.notices) hbRenderTicker(data.notices);
-
-      $('v-dash').innerHTML = `
-        <div class="row-between">
-          <div>
-            <h1 style="font-size:23px;font-weight:800;color:#6DD400">Member Dashboard</h1>
-            <div class="bn" style="font-size:12.5px;color:#CBD5E1">লগইন সেভ করা আছে • ${esc(m.full_name_en)} (${esc(m.member_code)})</div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:7px">
-            <button id="t-ov" onclick="swTab('ov')" class="btn btn-green">Overview</button>
-            <button id="t-id" onclick="swTab('id')" class="btn btn-royal bn">🪪 আইডি কার্ড</button>
-            <button id="t-pt" onclick="swTab('pt')" class="btn btn-royal bn">⭐ পয়েন্ট</button>
-            <button id="t-doc" onclick="swTab('doc')" class="btn btn-royal bn">📜 ডকুমেন্টস</button>
-            <button id="t-lv" onclick="swTab('lv')" class="btn btn-royal bn">📅 ছুটি</button>
-            <button id="t-ib" onclick="swTab('ib')" class="btn btn-royal bn">🔒 CEO ইনবক্স</button>
-            <button id="t-el" onclick="swTab('el')" class="btn btn-royal bn">🗳️ ভোট</button>
-            <button id="t-pn" onclick="swTab('pn')" class="btn btn-royal bn">🛡️ প্যানেল (${panels.length})</button>
-            <button id="t-pw" onclick="swTab('pw')" class="btn btn-ghost">Password</button>
-          </div>
-        </div>
-
-        <div id="p-ov" class="grid-3">
-          <div class="card-3d stack" style="grid-column:span 2">
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
-              <div style="width:106px;height:124px;border-radius:14px;border:2px solid #6DD400;background:#041026;overflow:hidden;flex-shrink:0"><img src="${esc(m.photo_url)}" style="width:100%;height:100%;object-fit:contain"></div>
-              <div style="flex:1;min-width:195px">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><h2 style="font-size:20px;font-weight:800">${esc(m.full_name_en)}</h2><span class="badge ${hbStatusBadge(m.status)}">${esc(m.status)}</span></div>
-                <div class="bn" style="font-size:15px;font-weight:700;color:#A6F456">${esc(m.full_name_bn)}</div>
-                <div style="margin-top:7px;font-size:12.5px;color:#CBD5E1;line-height:1.7">
-                  <div><b>ID:</b> <span style="color:#6DD400;font-family:monospace;font-weight:700">${esc(m.member_code)}</span> | <b>Joining:</b> ${m.joining_date ? esc(m.joining_date) : '—'}</div>
-                  <div><b>Org:</b> ${esc([main.org_name, ...wings.map(w => w.org_name)].join(' | '))}</div>
-                  <div><b>Blood:</b> <b style="color:#FCA5A5">${esc(m.blood_group)}</b> | <b>DOB:</b> ${esc(m.dob)}</div>
-                  <div><b>Location:</b> ${esc(m.district)}, ${esc(m.division)} | <b>Email:</b> ${esc(m.email)}</div>
-                </div>
-              </div>
-            </div>
-            <div id="ov-stats" class="mp-stats"></div>
-            <div style="padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
-              <div style="font-size:13px;font-weight:800;color:#6DD400;margin-bottom:8px">Assigned Designations</div>
-              <div class="grid-2">${ds.length ? ds.map(x => `<div style="padding:10px;border-radius:12px;background:rgba(3,12,28,0.7);border:1px solid rgba(109,212,0,0.22)"><div class="row-between"><span style="font-size:10px;font-weight:800;color:#93C5FD">${esc(x.organization)}</span>${x.is_primary ? '<span class="badge badge-green" style="font-size:9px;padding:1px 7px">PRIMARY</span>' : ''}</div><div style="font-size:13.5px;font-weight:700;margin-top:3px">${esc(x.title_full)}</div>${x.short_code ? `<div style="font-size:11px;color:#94A3B8">Code: ${esc(x.short_code)}</div>` : ''}</div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো পদবী যুক্ত হয়নি।</div>'}</div>
-            </div>
-          </div>
-          <div class="card-3d stack">
-            <div class="bn" style="font-size:14px;font-weight:800;color:#6DD400">📢 অফিশিয়াল নোটিশ</div>
-            <div class="stack" style="max-height:380px;overflow-y:auto">
-              ${(data.notices || []).length ? data.notices.map((n, i) => `<div onclick="hbOpenNoticeModal(${i})" style="padding:11px;border-radius:12px;background:rgba(3,12,28,0.72);border:1px solid rgba(109,212,0,0.2);cursor:pointer"><div class="bn" style="font-size:13px;font-weight:700;color:#A6F456">${esc(n.title)}</div><div class="bn" style="font-size:12px;color:#CBD5E1;margin-top:4px;white-space:pre-line">${esc(n.content)}</div></div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো নোটিশ নেই।</div>'}
-            </div>
-          </div>
-        </div>
-
-        <div id="p-id" class="card-3d hidden" style="text-align:center">
-          <h2 class="bn" style="font-size:20px;font-weight:800;color:#6DD400">৩ডি ডিজিটাল আইডি কার্ড</h2>
-          <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin:4px 0 18px">কার্ডে ক্লিক করে Front ও Back ফ্লিপ করুন।</p>
-          <div class="card-3d-stage" onclick="$('id-flip').classList.toggle('flipped')"><div id="id-flip" class="card-3d-flipper"><div id="live-f" class="card-face"></div><div id="live-b" class="card-face card-face-back"></div></div></div>
-          <div style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-            <button onclick="$('id-flip').classList.toggle('flipped')" class="btn btn-royal">🔄 Flip Card</button>
-            <button onclick="hbDownloadID('${esc(m.member_code)}','png')" class="btn btn-green">⬇️ Download PNG</button>
-            <button onclick="hbDownloadID('${esc(m.member_code)}','pdf')" class="btn btn-ghost">📄 Download PDF</button>
-          </div>
-        </div>
-
-        <div id="p-pt" class="card-3d stack hidden"></div>
-        <div id="p-doc" class="card-3d stack hidden"></div>
         <div id="p-lv" class="grid-2 hidden"></div>
         <div id="p-ib" class="grid-2 hidden"></div>
         <div id="p-el" class="stack hidden"></div>
@@ -436,14 +349,21 @@
 
     function renderPointsPanel() {
       const el = $('p-pt'); if (!el) return;
+      const t = hubGetMetrics();
       const rows = (_HUB.monthly || []).map(r => {
-        const g = hubCalcGPA(r.points, 500), mn = _HUB_M[(Number(r.point_month) || 1) - 1] || r.point_month;
-        return `<tr><td><b>${mn} ${r.point_year}</b></td><td style="color:#6DD400;font-weight:800">${r.points} / 500</td><td><b>${g.gpa}</b> (${g.grade})</td><td>${esc(r.remarks || '—')}</td></tr>`;
+        const pts = Number(r.points ?? r.monthly_points ?? 0);
+        const yr = r.point_year ?? r.year ?? t.yr;
+        const mo = Number(r.point_month ?? r.month ?? 1);
+        const g = hubCalcGPA(pts, 500), mn = _HUB_M[mo - 1] || mo;
+        return `<tr><td><b>${mn} ${yr}</b></td><td style="color:#6DD400;font-weight:800">${pts} / 500</td><td><b>${g.gpa}</b> (${g.grade})</td><td>${esc(r.remarks || r.note || '—')}</td></tr>`;
       }).join('');
+      const fallbackRow = !rows && t.pts > 0 ? `<tr><td><b>${t.yr} বার্ষিক মোট</b></td><td style="color:#6DD400;font-weight:800">${t.pts} PTS</td><td><b>${t.g.gpa}</b> (${t.g.grade})</td><td>Level ${t.lvl}</td></tr>` : '';
       const leg = (_HUB.legacy || []).map(l => `<div class="mp-item row-between"><span class="bn"><b>${l.legacy_year} লেগ্যাসি:</b> ${esc(l.note || 'Annual Record')}</span><b style="color:#6DD400">${l.legacy_points} PTS</b></div>`).join('');
+      const topY = (_HUB.top3Y || []).map((x, i) => `<div class="mp-item row-between"><span><b style="color:#6DD400">#${i + 1}</b> ${esc(x.full_name_en || x.full_name || x.member_name || '')}</span><b>${x.yearly_points ?? x.total_points ?? x.points ?? 0} PTS</b></div>`).join('');
       el.innerHTML = `<div class="row-between"><h2 class="bn" style="font-size:19px;font-weight:800;color:#6DD400">⭐ পয়েন্ট, লেভেল ও ৫.০০ GPA</h2><button onclick="loadHubBundle()" class="btn btn-ghost bn">রিফ্রেশ</button></div>
-        <div style="overflow-x:auto"><table class="mp-tbl"><thead><tr><th>মাস</th><th>পয়েন্ট (০–৫০০)</th><th>GPA</th><th>মন্তব্য</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="bn" style="text-align:center;color:#94A3B8">কোনো মাসিক পয়েন্ট যুক্ত হয়নি।</td></tr>'}</tbody></table></div>
-        ${leg ? `<div><div class="bn" style="font-size:13px;font-weight:800;color:#A6F456;margin-bottom:6px">২০২৬ লেগ্যাসি আর্কাইভ</div>${leg}</div>` : ''}`;
+        <div style="overflow-x:auto"><table class="mp-tbl"><thead><tr><th>মাস / বছর</th><th>পয়েন্ট (০–৫০০)</th><th>GPA</th><th>মন্তব্য</th></tr></thead><tbody>${rows || fallbackRow || '<tr><td colspan="4" class="bn" style="text-align:center;color:#94A3B8">এখনো কোনো মাসিক পয়েন্ট যুক্ত হয়নি।</td></tr>'}</tbody></table></div>
+        ${leg ? `<div><div class="bn" style="font-size:13px;font-weight:800;color:#A6F456;margin-bottom:6px">২০২৬ লেগ্যাসি আর্কাইভ</div>${leg}</div>` : ''}
+        ${topY ? `<div><div class="bn" style="font-size:13px;font-weight:800;color:#A6F456;margin-bottom:6px">🏆 সেরা ৩ লিডারবোর্ড</div>${topY}</div>` : ''}`;
     }
 
     function renderDocsPanel() {
@@ -463,10 +383,20 @@
     }
 
     async function hubSubmitLeave() {
-      const mid = _HUB.data?.member?.id, start_date = $('lv-start').value, end_date =$('lv-end').value, leave_type = $('lv-type').value, reason = ($('lv-reason').value || '').trim();
-      if (!mid || !start_date || !end_date || !reason) return hbToast('তারিখ ও কারণ সঠিকভাবে লিখুন।', 'error');
-      const { error } = await sb.from('member_leave_requests').insert({ member_id: mid, start_date, end_date, leave_type, reason, status: 'pending_hr' });
-      if (error) return hbToast('ব্যর্থ: ' + error.message, 'error');
+      const sv = getSavedMemberCreds(), mid = _HUB.data?.member?.id;
+      const start_date = $('lv-start').value, end_date = $('lv-end').value, leave_type = $('lv-type').value, reason = ($('lv-reason').value || '').trim();
+      if (!start_date || !end_date || !reason) return hbToast('তারিখ ও কারণ সঠিকভাবে লিখুন।', 'error');
+      let ok = false, errMsg = '';
+      if (sv?.identifier && sv?.password) {
+        const { data, error } = await sb.rpc('submit_leave_request', { p_identifier: sv.identifier, p_password: sv.password, p_start: start_date, p_end: end_date, p_type: leave_type, p_reason: reason });
+        if (!error && data?.success !== false) ok = true;
+        else errMsg = data?.error || data?.message || error?.message || '';
+      }
+      if (!ok && mid) {
+        const { error } = await sb.from('member_leave_requests').insert({ member_id: mid, start_date, end_date, leave_type, reason, status: 'pending_hr' });
+        if (!error) ok = true; else errMsg = errMsg || error.message;
+      }
+      if (!ok) return hbToast('আবেদন ব্যর্থ: ' + errMsg, 'error');
       hbToast('ছুটির আবেদন HR-এ জমা হয়েছে!', 'success'); loadHubBundle();
     }
 
@@ -477,10 +407,20 @@
     }
 
     async function hubSendInbox() {
-      const mid = _HUB.data?.member?.id, category = $('ib-cat').value, subject = ($('ib-sub').value || '').trim(), message = ($('ib-msg').value || '').trim();
-      if (!mid || !subject || !message) return hbToast('শিরোনাম ও বার্তা লিখুন।', 'error');
-      const { error } = await sb.from('ceo_confidential_inbox').insert({ member_id: mid, category, subject, message, is_read: false });
-      if (error) return hbToast('ব্যর্থ: ' + error.message, 'error');
+      const sv = getSavedMemberCreds(), mid = _HUB.data?.member?.id;
+      const category = $('ib-cat').value, subject = ($('ib-sub').value || '').trim(), message = ($('ib-msg').value || '').trim();
+      if (!subject || !message) return hbToast('শিরোনাম ও বার্তা লিখুন।', 'error');
+      let ok = false, errMsg = '';
+      if (sv?.identifier && sv?.password) {
+        const { data, error } = await sb.rpc('submit_ceo_message', { p_identifier: sv.identifier, p_password: sv.password, p_category: category, p_subject: subject, p_message: message });
+        if (!error && data?.success !== false) ok = true;
+        else errMsg = data?.error || data?.message || error?.message || '';
+      }
+      if (!ok && mid) {
+        const { error } = await sb.from('ceo_confidential_inbox').insert({ member_id: mid, category, subject, message, is_read: false });
+        if (!error) ok = true; else errMsg = errMsg || error.message;
+      }
+      if (!ok) return hbToast('পাঠানো ব্যর্থ: ' + errMsg, 'error');
       hbToast('গোপন বার্তা সরাসরি CEO ইনবক্সে পৌঁছেছে!', 'success'); loadHubBundle();
     }
 
@@ -512,7 +452,7 @@
       if (!sv || !picks.length) return hbToast('কমপক্ষে একজন প্রার্থী নির্বাচন করুন।', 'error');
       if (!confirm('একবার ভোট দিলে আর পরিবর্তন করা যাবে না। নিশ্চিত?')) return;
       const { data, error } = await sb.rpc('cast_profile_vote', { p_election_id: eid, p_identifier: sv.identifier, p_password: sv.password, p_target_ids: picks });
-      if (error || data?.success === false) return hbToast(data?.message || error?.message || 'ভোট ব্যর্থ হয়েছে।', 'error');
+      if (error || data?.success === false) return hbToast(data?.message || data?.error || error?.message || 'ভোট ব্যর্থ হয়েছে।', 'error');
       hbToast(`ভোট সফল! রিসিট: ${data?.receipt_code || 'CONFIRMED'}`, 'success'); loadHubBundle();
     }
 
@@ -520,7 +460,7 @@
       const sv = getSavedMemberCreds(), election_id = $('nm-el').value, target_position = $('nm-pos').value, manifesto = ($('nm-man').value || '').trim();
       if (!sv || !election_id || !manifesto) return hbToast('নির্বাচন ও ইশতেহার পূরণ করুন।', 'error');
       const { data, error } = await sb.rpc('submit_profile_nomination', { p_identifier: sv.identifier, p_password: sv.password, p_data: { election_id, target_position, manifesto } });
-      if (error || data?.success === false) return hbToast(data?.message || error?.message || 'মনোনয়ন ব্যর্থ হয়েছে।', 'error');
+      if (error || data?.success === false) return hbToast(data?.message || data?.error || error?.message || 'মনোনয়ন ব্যর্থ হয়েছে।', 'error');
       hbToast(`মনোনয়ন গৃহীত! নং: ${data?.candidate_number || 'PENDING'}`, 'success'); loadHubBundle();
     }
 
@@ -528,7 +468,8 @@
       const all = ['ov', 'id', 'pt', 'doc', 'lv', 'ib', 'el', 'pn', 'pw'];
       const bn = ['id', 'pt', 'doc', 'lv', 'ib', 'el', 'pn'];
       all.forEach(x => {
-        $('p-' + x).classList.toggle('hidden', x !== t);$('t-' + x).className = 'btn ' + (x === t ? 'btn-green' : (x === 'pw' ? 'btn-ghost' : 'btn-royal')) + (bn.includes(x) ? ' bn' : '');
+        $('p-' + x).classList.toggle('hidden', x !== t);
+        $('t-' + x).className = 'btn ' + (x === t ? 'btn-green' : (x === 'pw' ? 'btn-ghost' : 'btn-royal')) + (bn.includes(x) ? ' bn' : '');
       });
     }
 
@@ -568,7 +509,7 @@
               </div>
             </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">${ds.map(x => `<span class="badge badge-blue">${esc(x.organization)}:${esc(x.title_full)}</span>`).join('') || '<span class="badge badge-blue">Board Member</span>'}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">${ds.map(x => `<span class="badge badge-blue">${esc(x.organization)}: ${esc(x.title_full)}</span>`).join('') || '<span class="badge badge-blue">Board Member</span>'}</div>
           <div style="text-align:center"><a href="index.html" class="btn btn-green">Back Home</a></div>
         </div>`;
       } catch (err) { $('v-scan').innerHTML = `<div class="card-3d" style="color:#FCA5A5">${esc(err.message)}</div>`; }
