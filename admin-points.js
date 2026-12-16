@@ -1,396 +1,355 @@
-/* HBAYEF Master Admin — Points Sheet, 150-Pt Level System, 85/15 Award Calculator & 5.00 GPA Marksheet */
-let P_PERIOD = new Date().toISOString().slice(0, 7);
-let P_DATA = {};
-let P_SEARCH = '';
+/* HBAYEF Foundation OS — Points Sheet & Leaderboard (admin-points.js) */
+window._PT = window._PT || {
+  subTab: 'monthly',
+  year: 2027,
+  month: new Date().getMonth() + 1,
+  lbMonth: '',
+  legacyYear: 2026,
+  search: '',
+  monthlyMap: {},
+  legacyMap: {},
+  lbRows: [],
+  dirtyIds: new Set()
+};
 
-function calcGpa5(pct) {
-  const p = Number(pct) || 0;
-  if (p >= 90) return { grade: 'A+', gpa: '5.00', color: '#6DD400' };
-  if (p >= 80) return { grade: 'A',  gpa: '4.00', color: '#A6F456' };
-  if (p >= 70) return { grade: 'A-', gpa: '3.50', color: '#38BDF8' };
-  if (p >= 60) return { grade: 'B',  gpa: '3.00', color: '#FACC15' };
-  if (p >= 55) return { grade: 'C',  gpa: '2.00', color: '#FB923C' };
-  if (p >= 50) return { grade: 'D',  gpa: '0.50', color: '#F87171' };
-  return { grade: 'F', gpa: '0.00', color: '#EF4444' };
+const _PT_M = [
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+];
+
+function _ptEsc(s) {
+  if (typeof window.esc === 'function') return window.esc(s);
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
-function calcLevel150(totalPts) {
-  const pts = Math.max(0, Number(totalPts) || 0);
-  const level = Math.floor(pts / 150) + 1;
-  const rem = pts % 150;
-  const pct = Math.round((rem / 150) * 100);
-  const titles = ['Rising Star', 'Active Contributor', 'Dedicated Leader', 'Senior Performer', 'Elite Executive', 'Supreme Pillar'];
-  const badge = titles[Math.min(level - 1, titles.length - 1)];
-  return { level, rem, pct, badge };
+function _ptToast(msg, type = 'success') {
+  if (typeof window.hbToast === 'function') return window.hbToast(msg, type === 'err' ? 'error' : type);
+  alert(msg);
 }
 
-function getMemberPrimaryDes(mid) {
-  const list = A_DES[mid] || [];
-  const prim = list.find(d => d.is_primary) || list[0];
-  return prim ? `${prim.title_full} (${prim.organization})` : 'Board Member — HBAYEF';
+window.ptCalcGPA = function(pts, maxPts = 500) {
+  const pct = maxPts > 0 ? Math.min(100, Math.max(0, (Number(pts || 0) / maxPts) * 100)) : 0;
+  if (pct >= 90) return { gpa: '5.00', grade: 'A+', pct };
+  if (pct >= 85) return { gpa: '4.50', grade: 'A', pct };
+  if (pct >= 80) return { gpa: '4.00', grade: 'A-', pct };
+  if (pct >= 75) return { gpa: '3.50', grade: 'B+', pct };
+  if (pct >= 70) return { gpa: '3.00', grade: 'B', pct };
+  if (pct >= 65) return { gpa: '2.50', grade: 'B-', pct };
+  if (pct >= 60) return { gpa: '2.00', grade: 'C+', pct };
+  if (pct >= 55) return { gpa: '1.50', grade: 'C', pct };
+  if (pct >= 50) return { gpa: '0.50', grade: 'D', pct };
+  return { gpa: '0.00', grade: 'F', pct };
+};
+
+window.ptTierBadge = function(pts) {
+  const n = Number(pts || 0);
+  const lvl = Math.floor(n / 150) + 1;
+  let bg = '#00388C', lbl = `LVL ${lvl}`;
+  if (n >= 450) { bg = '#4FA300'; lbl = `ELITE · LVL ${lvl}`; }
+  else if (n >= 300) { bg = '#00388C'; lbl = `PRO · LVL ${lvl}`; }
+  else if (n < 150) { bg = '#E10600'; lbl = `STARTER · LVL ${lvl}`; }
+  return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;color:#FFF;background:${bg};white-space:nowrap">${lbl}</span>`;
+};
+
+function _ptMemName(m) {
+  return m?.full_name_en || m?.full_name || m?.name || 'Unnamed Member';
 }
 
-function getLocalPtsKey(period) {
-  return 'hbayef_points_' + period;
+function _ptDesigText(memberId) {
+  const list = (window.A_DES || []).filter(d => String(d.member_id) === String(memberId) && d.is_active !== false);
+  if (!list.length) return 'General Member';
+  return list.slice(0, 2).map(d => d.title_full || d.title || d.designation_title || '').filter(Boolean).join(' • ') || 'Board Member';
 }
 
-async function loadPeriodPoints(period) {
-  P_PERIOD = period || P_PERIOD;
-  P_DATA = {};
-  try {
-    const localRaw = localStorage.getItem(getLocalPtsKey(P_PERIOD));
-    if (localRaw) P_DATA = JSON.parse(localRaw) || {};
-  } catch (_) {}
-
-  try {
-    const { data, error } = await sb.from('member_points').select('*').eq('period_key', P_PERIOD);
-    if (!error && Array.isArray(data)) {
-      data.forEach(r => {
-        P_DATA[r.member_id] = {
-          legacy_pts: Number(r.legacy_pts) || 0,
-          activity_pts: Number(r.activity_pts) || 0,
-          event_pts: Number(r.event_pts) || 0,
-          bonus_pts: Number(r.bonus_pts) || 0,
-          exam_pct: r.exam_pct !== null && r.exam_pct !== undefined ? Number(r.exam_pct) : null,
-          votes: Number(r.votes) || 0
-        };
-      });
-      localStorage.setItem(getLocalPtsKey(P_PERIOD), JSON.stringify(P_DATA));
-    }
-  } catch (_) {}
-}
-
-function getRowComputed(m) {
-  const r = P_DATA[m.id] || { legacy_pts: 0, activity_pts: 0, event_pts: 0, bonus_pts: 0, exam_pct: null, votes: 0 };
-  const totalPts = (Number(r.legacy_pts) || 0) + (Number(r.activity_pts) || 0) + (Number(r.event_pts) || 0) + (Number(r.bonus_pts) || 0);
-  const lvl = calcLevel150(totalPts);
-  const autoPct = totalPts > 0 ? Math.min(100, Math.round(((totalPts % 150 === 0 ? 150 : totalPts % 150) / 150) * 100)) : 0;
-  const effPct = r.exam_pct !== null && r.exam_pct !== '' ? Number(r.exam_pct) : autoPct;
-  const gpaInfo = calcGpa5(effPct);
-  return { ...r, totalPts, lvl, effPct, gpaInfo };
-}
-
-async function mountPointsSheet() {
-  const host = $('ap-pts');
-  if (!host) return;
-  host.innerHTML = `<div class="card-3d bn" style="text-align:center;color:#A6F456">📊 পয়েন্ট শিট ও ৫.০০ GPA ডেটা লোড হচ্ছে...</div>`;
-  await loadPeriodPoints(P_PERIOD);
-  renderPointsSheetUI();
-}
-
-function renderPointsSheetUI() {
-  const host = $('ap-pts');
+window.mountPointsSheet = async function() {
+  const host = document.getElementById('ap-pts');
   if (!host) return;
 
-  const activeMems = A_MEMS.filter(m => m.status !== 'Former');
-  const computedList = activeMems.map(m => ({ m, c: getRowComputed(m) }));
+  if (!document.getElementById('pt-os-css')) {
+    const st = document.createElement('style');
+    st.id = 'pt-os-css';
+    st.textContent = `
+      .pt-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+      .pt-tbl th{text-align:left;padding:10px;color:#6DD400;background:rgba(0,56,140,0.45);border-bottom:1px solid rgba(109,212,0,0.3);white-space:nowrap}
+      .pt-tbl td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,0.08);color:#E2E8F0;vertical-align:middle}
+      .pt-dirty{background:rgba(79,163,0,0.16)}
+      .pt-prog{height:6px;width:95px;background:rgba(255,255,255,0.14);border-radius:999px;overflow:hidden;margin-top:4px}
+      .pt-prog i{display:block;height:100%;background:#6DD400}
+    `;
+    document.head.appendChild(st);
+  }
 
-  const maxOrgPts = Math.max(1, ...computedList.map(x => x.c.totalPts));
-  const totalVotesAll = computedList.reduce((acc, x) => acc + (Number(x.c.votes) || 0), 0);
-
-  computedList.forEach(item => {
-    const orgShare = (item.c.totalPts / maxOrgPts) * 85;
-    const voteShare = totalVotesAll > 0 ? ((Number(item.c.votes) || 0) / totalVotesAll) * 15 : 0;
-    item.c.awardScore = Number((orgShare + voteShare).toFixed(2));
-  });
-
-  computedList.sort((a, b) => b.c.awardScore - a.c.awardScore || b.c.totalPts - a.c.totalPts);
-
-  const q = P_SEARCH.toLowerCase();
-  const filtered = computedList.filter(({ m }) =>
-    !q || [m.full_name_en, m.full_name_bn, m.member_code, m.district].some(v => (v || '').toLowerCase().includes(q))
-  );
-
-  const topPerformer = computedList[0];
-  const avgPts = computedList.length ? Math.round(computedList.reduce((s, x) => s + x.c.totalPts, 0) / computedList.length) : 0;
+  if (!Array.isArray(window.A_MEMS) || !window.A_MEMS.length) {
+    const { data } = await sb.from('members').select('*').order('full_name_en', { ascending: true });
+    window.A_MEMS = data || [];
+  }
 
   host.innerHTML = `
-    <div class="grid-3">
-      <div class="stat-card">
-        <div style="font-size:11px;color:#CBD5E1">ACTIVE BOARD MEMBERS</div>
-        <div class="stat-num">${computedList.length}</div>
-        <div class="bn" style="font-size:11px;color:#A6F456;margin-top:3px">প্রতি ১৫০ পয়েন্ট = ১ লেভেল</div>
-      </div>
-      <div class="stat-card">
-        <div style="font-size:11px;color:#CBD5E1">TOP AWARD SCORE (85% + 15%)</div>
-        <div class="stat-num" style="color:#F5DC7B">${topPerformer ? esc(topPerformer.m.full_name_en.split(' ')[0]) : 'N/A'} (${topPerformer ? topPerformer.c.awardScore : 0})</div>
-        <div class="bn" style="font-size:11px;color:#CBD5E1;margin-top:3px">সর্বোচ্চ পয়েন্ট: ${maxOrgPts === 1 && (!topPerformer || topPerformer.c.totalPts === 0) ? 0 : maxOrgPts}</div>
-      </div>
-      <div class="stat-card">
-        <div style="font-size:11px;color:#CBD5E1">AVERAGE MEMBER POINTS</div>
-        <div class="stat-num">${avgPts}</div>
-        <div class="bn" style="font-size:11px;color:#93C5FD;margin-top:3px">৫.০০ GPA স্কেল (৫০% = ০.৫০, ৯০%+ = ৫.০০)</div>
-      </div>
-    </div>
-
-    <div class="card-3d stack">
-      <div class="row-between" style="flex-wrap:wrap;gap:10px">
+    <div class="stack">
+      <div class="card-3d row-between">
         <div>
-          <h2 class="bn" style="font-size:18px;font-weight:800;color:#6DD400">📊 পয়েন্ট শিট, লেভেল ও ৫.০০ GPA মার্কশিট ইঞ্জিন</h2>
-          <p class="bn" style="font-size:12px;color:#CBD5E1">ফর্মুলা: <b>৮৫%</b> সাংগঠনিক পয়েন্ট (সর্বোচ্চ অর্জনকারীর সাপেক্ষে) + <b>১৫%</b> বোর্ড মেম্বার ভোট • GPA স্কেল: <b>৫.০০</b></p>
+          <h2 class="bn" style="font-size:19px;font-weight:800;color:#6DD400;margin:0">⭐ HBAYEF পয়েন্ট শিট ও লিডারবোর্ড</h2>
+          <div class="bn" style="font-size:12px;color:#CBD5E1;margin-top:3px">মাসিক স্কেল: ০–৫০০ | ১৫০ পয়েন্ট = ১ লেভেল | ৫.০০ GPA সিস্টেম</div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <select id="pts-period-sel" onchange="changePtsPeriod(this.value)" class="inp" style="width:175px">
-            <option value="2026-ANNUAL" ${P_PERIOD === '2026-ANNUAL' ? 'selected' : ''}>🏆 Annual 2026 Final</option>
-            <option value="2026-12" ${P_PERIOD === '2026-12' ? 'selected' : ''}>📅 December 2026</option>
-            <option value="2027-01" ${P_PERIOD === '2027-01' ? 'selected' : ''}>📅 January 2027</option>
-            <option value="2027-02" ${P_PERIOD === '2027-02' ? 'selected' : ''}>📅 February 2027</option>
-            <option value="2027-03" ${P_PERIOD === '2027-03' ? 'selected' : ''}>📅 March 2027</option>
-            <option value="2027-04" ${P_PERIOD === '2027-04' ? 'selected' : ''}>📅 April 2027</option>
-          </select>
-          <input value="${esc(P_SEARCH)}" oninput="P_SEARCH=this.value;renderPointsSheetUI()" placeholder="Search member..." class="inp" style="width:180px" />
-          <button onclick="saveAllPeriodPoints()" class="btn btn-green bn">💾 সব পয়েন্ট সেভ করুন</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn btn-green bn" onclick="ptBulkSave()">💾 সব পরিবর্তন সেভ</button>
+          <button class="btn btn-ghost bn" onclick="ptExportCSV()">⬇️ CSV ডাউনলোড</button>
         </div>
       </div>
 
-      <div style="overflow-x:auto;border-radius:12px;border:1px solid rgba(109,212,0,.3)">
-        <table class="pts-tbl">
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Member &amp; ID</th>
-              <th>Legacy 2026</th>
-              <th>Activity</th>
-              <th>Event/Quiz</th>
-              <th>Bonus</th>
-              <th>Total Pts</th>
-              <th>Level (150/Lvl)</th>
-              <th>Score %</th>
-              <th>5.00 GPA</th>
-              <th>Votes</th>
-              <th>85/15 Score</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filtered.length ? filtered.map(({ m, c }, idx) => `
-              <tr>
-                <td><span class="badge ${idx === 0 ? 'el-gold' : 'badge-blue'}">#${idx + 1}</span></td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:8px;min-width:170px">
-                    <img src="${esc(m.photo_url)}" style="width:34px;height:40px;border-radius:7px;object-fit:contain;background:#041026;border:1px solid #4FA300">
-                    <div>
-                      <div style="font-weight:700;font-size:12.5px">${esc(m.full_name_en)}</div>
-                      <div style="font-size:10.5px;color:#A6F456;font-family:monospace">${esc(m.member_code || 'NO-ID')}</div>
-                    </div>
-                  </div>
-                </td>
-                <td><input type="number" class="pts-inp" value="${c.legacy_pts}" onchange="updateMemberPtField('${m.id}','legacy_pts',this.value)"></td>
-                <td><input type="number" class="pts-inp" value="${c.activity_pts}" onchange="updateMemberPtField('${m.id}','activity_pts',this.value)"></td>
-                <td><input type="number" class="pts-inp" value="${c.event_pts}" onchange="updateMemberPtField('${m.id}','event_pts',this.value)"></td>
-                <td><input type="number" class="pts-inp" value="${c.bonus_pts}" onchange="updateMemberPtField('${m.id}','bonus_pts',this.value)"></td>
-                <td><b style="font-size:14px;color:#6DD400">${c.totalPts}</b></td>
-                <td style="min-width:115px">
-                  <div style="font-weight:800;color:#F5DC7B;font-size:12px">Level ${c.lvl.level}</div>
-                  <div style="height:5px;background:#041026;border-radius:99px;overflow:hidden;margin:3px 0"><div style="width:${c.lvl.pct}%;height:100%;background:#6DD400"></div></div>
-                  <div style="font-size:10px;color:#94A3B8">${c.lvl.rem}/150 pts</div>
-                </td>
-                <td><input type="number" min="0" max="100" step="0.5" class="pts-inp" style="width:66px" placeholder="Auto" value="${c.exam_pct !== null ? c.exam_pct : ''}" onchange="updateMemberPtField('${m.id}','exam_pct',this.value)"></td>
-                <td>
-                  <span style="font-weight:800;font-size:13px;color:${c.gpaInfo.color}">${c.gpaInfo.gpa}</span>
-                  <span class="badge badge-green" style="font-size:10px;margin-left:3px">${c.gpaInfo.grade}</span>
-                </td>
-                <td><input type="number" min="0" class="pts-inp" style="width:62px" value="${c.votes}" onchange="updateMemberPtField('${m.id}','votes',this.value)"></td>
-                <td><b style="color:#F5DC7B;font-size:13px">${c.awardScore}</b><span style="font-size:10px;color:#94A3B8">/100</span></td>
-                <td>
-                  <div style="display:flex;gap:5px">
-                    <button onclick="openGpaMarksheet('${m.id}', ${c.awardScore}, ${idx + 1})" class="btn btn-royal" style="padding:5px 9px;font-size:11px;white-space:nowrap">🎓 Marksheet</button>
-                  </div>
-                </td>
-              </tr>
-            `).join('') : '<tr><td colspan="13" class="bn" style="text-align:center;padding:18px;color:#94A3B8">কোনো মেম্বার পাওয়া যায়নি।</td></tr>'}
-          </tbody>
-        </table>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn bn ${_PT.subTab === 'monthly' ? 'btn-green' : 'btn-royal'}" onclick="ptSwitchSubTab('monthly')">মাসিক পয়েন্ট এন্ট্রি</button>
+        <button class="btn bn ${_PT.subTab === 'leaderboard' ? 'btn-green' : 'btn-royal'}" onclick="ptSwitchSubTab('leaderboard')">লিডারবোর্ড ও ৮৫% অ্যাওয়ার্ড</button>
+        <button class="btn bn ${_PT.subTab === 'legacy' ? 'btn-green' : 'btn-royal'}" onclick="ptSwitchSubTab('legacy')">২০২৬ লেগ্যাসি পয়েন্ট</button>
       </div>
 
-      <details style="padding:10px 12px;border-radius:10px;background:rgba(3,12,28,.75);border:1px solid rgba(148,163,184,.25)">
-        <summary class="bn" style="cursor:pointer;font-size:12px;color:#A6F456;font-weight:700">🛠️ Supabase ক্লাউড সিঙ্ক SQL (যদি member_points টেবিল তৈরি করা না থাকে)</summary>
-        <pre style="margin-top:8px;font-size:11px;color:#CBD5E1;overflow-x:auto;background:#020817;padding:10px;border-radius:8px">CREATE TABLE IF NOT EXISTS public.member_points (
-  period_key text NOT NULL,
-  member_id uuid NOT NULL REFERENCES public.members(id) ON DELETE CASCADE,
-  legacy_pts numeric DEFAULT 0,
-  activity_pts numeric DEFAULT 0,
-  event_pts numeric DEFAULT 0,
-  bonus_pts numeric DEFAULT 0,
-  exam_pct numeric,
-  votes integer DEFAULT 0,
-  updated_at timestamptz DEFAULT now(),
-  PRIMARY KEY (period_key, member_id)
-);
-ALTER TABLE public.member_points ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public read points" ON public.member_points FOR SELECT USING (true);
-CREATE POLICY "Admin write points" ON public.member_points FOR ALL USING (public.is_master_admin());</pre>
-      </details>
-    </div>
-    <div id="el-doc-modal" class="modal-backdrop hidden"></div>
-  `;
-}
-async function changePtsPeriod(val) {
+      <div id="pt-controls" class="card-3d" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
+      <div id="pt-body" class="card-3d" style="overflow-x:auto"><div class="bn" style="padding:18px;text-align:center;color:#A6F456">ডাটা লোড হচ্ছে...</div></div>
+    </div>`;
+
+  await ptReloadData();
+};
+
+window.ptSwitchSubTab = async function(tab) {
+  _PT.subTab = tab;
+  _PT.dirtyIds.clear();
   await mountPointsSheet();
-  P_PERIOD = val;
-  await loadPeriodPoints(P_PERIOD);
-  renderPointsSheetUI();
-}
+};
 
-function updateMemberPtField(mid, field, rawVal) {
-  if (!P_DATA[mid]) P_DATA[mid] = { legacy_pts: 0, activity_pts: 0, event_pts: 0, bonus_pts: 0, exam_pct: null, votes: 0 };
-  if (field === 'exam_pct') {
-    P_DATA[mid].exam_pct = rawVal === '' ? null : Math.max(0, Math.min(100, Number(rawVal)));
+window.ptReloadData = async function() {
+  const body = document.getElementById('pt-body');
+  if (body) body.innerHTML = '<div class="bn" style="padding:18px;text-align:center;color:#A6F456">ডাটা লোড হচ্ছে...</div>';
+  _ptRenderControls();
+
+  if (_PT.subTab === 'monthly') {
+    const { data, error } = await sb
+      .from('member_monthly_points')
+      .select('member_id,point_year,point_month,points,remarks,updated_at')
+      .eq('point_year', _PT.year)
+      .eq('point_month', _PT.month);
+    if (error) _ptToast('মাসিক পয়েন্ট লোড ব্যর্থ: ' + error.message, 'err');
+    _PT.monthlyMap = {};
+    (data || []).forEach(r => { _PT.monthlyMap[r.member_id] = r; });
+  } else if (_PT.subTab === 'legacy') {
+    const { data, error } = await sb
+      .from('member_points_legacy')
+      .select('member_id,legacy_year,legacy_points,note,updated_at')
+      .eq('legacy_year', _PT.legacyYear);
+    if (error) _ptToast('লেগ্যাসি লোড ব্যর্থ: ' + error.message, 'err');
+    _PT.legacyMap = {};
+    (data || []).forEach(r => { _PT.legacyMap[r.member_id] = r; });
   } else {
-    P_DATA[mid][field] = Number(rawVal) || 0;
+    const { data, error } = await sb.rpc('get_points_leaderboard', {
+      p_year: _PT.year,
+      p_month: _PT.lbMonth ? Number(_PT.lbMonth) : null
+    });
+    if (!error && Array.isArray(data)) {
+      _PT.lbRows = data;
+    } else {
+      let q = sb.from('member_monthly_points').select('member_id,points').eq('point_year', _PT.year);
+      if (_PT.lbMonth) q = q.eq('point_month', Number(_PT.lbMonth));
+      const { data: raw } = await q;
+      const sums = {};
+      (raw || []).forEach(r => { sums[r.member_id] = (sums[r.member_id] || 0) + Number(r.points || 0); });
+      _PT.lbRows = (window.A_MEMS || []).map(m => ({
+        member_id: m.id,
+        full_name: _ptMemName(m),
+        member_code: m.member_code || m.code || '',
+        total_points: sums[m.id] || 0
+      })).sort((a, b) => b.total_points - a.total_points);
+    }
   }
-  localStorage.setItem(getLocalPtsKey(P_PERIOD), JSON.stringify(P_DATA));
-  renderPointsSheetUI();
-}
+  ptRenderCurrent();
+};
 
-async function saveAllPeriodPoints() {
-  localStorage.setItem(getLocalPtsKey(P_PERIOD), JSON.stringify(P_DATA));
-  const rows = Object.entries(P_DATA).map(([member_id, v]) => ({
-    period_key: P_PERIOD,
-    member_id,
-    legacy_pts: Number(v.legacy_pts) || 0,
-    activity_pts: Number(v.activity_pts) || 0,
-    event_pts: Number(v.event_pts) || 0,
-    bonus_pts: Number(v.bonus_pts) || 0,
-    exam_pct: v.exam_pct !== null && v.exam_pct !== '' ? Number(v.exam_pct) : null,
-    votes: Number(v.votes) || 0,
-    updated_at: new Date().toISOString()
-  }));
-  if (!rows.length) return hbToast('সেভ করার মতো কোনো পরিবর্তন নেই।');
-  const { error } = await sb.from('member_points').upsert(rows, { onConflict: 'period_key,member_id' });
-  if (error) {
-    hbToast('লোকাল স্টোরেজে সেভ হয়েছে (Supabase টেবিল SQL রান করলে ক্লাউডেও সিঙ্ক হবে)।', 'success');
+function _ptRenderControls() {
+  const bar = document.getElementById('pt-controls');
+  if (!bar) return;
+  const curYr = _PT.subTab === 'legacy' ? _PT.legacyYear : _PT.year;
+  const yrs = [2026, 2027, 2028, 2029, 2030].map(y => `<option value="${y}" ${curYr === y ? 'selected' : ''}>${y}</option>`).join('');
+  const mns = _PT_M.map((m, i) => `<option value="${i + 1}" ${_PT.month === (i + 1) ? 'selected' : ''}>${m}</option>`).join('');
+  const lbMns = '<option value="">সারা বছর (Yearly)</option>' + _PT_M.map((m, i) => `<option value="${i + 1}" ${String(_PT.lbMonth) === String(i + 1) ? 'selected' : ''}>${m}</option>`).join('');
+
+  if (_PT.subTab === 'monthly') {
+    bar.innerHTML = `
+      <select class="inp" style="width:auto" onchange="_PT.year=+this.value;ptReloadData()">${yrs}</select>
+      <select class="inp" style="width:auto" onchange="_PT.month=+this.value;ptReloadData()">${mns}</select>
+      <input class="inp" style="flex:1;min-width:170px" placeholder="নাম বা কোড খুঁজুন..." value="${_ptEsc(_PT.search)}" oninput="ptFilterRows(this.value)" />
+      <button class="btn btn-royal bn" onclick="ptReloadData()">রিফ্রেশ</button>`;
+  } else if (_PT.subTab === 'leaderboard') {
+    bar.innerHTML = `
+      <select class="inp" style="width:auto" onchange="_PT.year=+this.value;ptReloadData()">${yrs}</select>
+      <select class="inp" style="width:auto" onchange="_PT.lbMonth=this.value;ptReloadData()">${lbMns}</select>
+      <input class="inp" style="flex:1;min-width:170px" placeholder="লিডারবোর্ডে খুঁজুন..." value="${_ptEsc(_PT.search)}" oninput="ptFilterRows(this.value)" />
+      <button class="btn btn-royal bn" onclick="ptReloadData()">রিফ্রেশ</button>`;
   } else {
-    await hbLogActivity('Master Admin', 'CEO', 'master_admin', 'POINTS', 'SAVE_POINTS', `Updated ${rows.length} records for ${P_PERIOD}`);
-    hbToast(`সফলভাবে ${rows.length} জন মেম্বারের পয়েন্ট সেভ হয়েছে!`, 'success');
+    bar.innerHTML = `
+      <select class="inp" style="width:auto" onchange="_PT.legacyYear=+this.value;ptReloadData()">${yrs}</select>
+      <input class="inp" style="flex:1;min-width:170px" placeholder="মেম্বার খুঁজুন..." value="${_ptEsc(_PT.search)}" oninput="ptFilterRows(this.value)" />
+      <button class="btn btn-royal bn" onclick="ptReloadData()">রিফ্রেশ</button>`;
   }
 }
 
-function openGpaMarksheet(mid, awardScore, rank) {
-  const m = A_MEMS.find(x => x.id === mid);
-  if (!m) return;
-  const c = getRowComputed(m);
-  const hbayefLogo = (A_ORGLIST.find(o => o.org_key === 'HBAYEF') || {}).logo_url || '';
-  const certSigs = (A_VAULT_SIGS || []).filter(s => s.category === 'certificate').slice(0, 3);
-  const verifyId = `HBAYEF-MS-${P_PERIOD.replace(/[^A-Z0-9]/gi, '')}-${(m.member_code || m.id.slice(0, 6)).toUpperCase()}`;
+window.ptFilterRows = function(val) {
+  _PT.search = (val || '').trim().toLowerCase();
+  ptRenderCurrent();
+};
 
-  const modal = $('el-doc-modal');
-  modal.innerHTML = `
-    <div class="el-modal-shell card-3d stack" style="max-width:820px;width:100%;margin:auto;background:#071B3E">
-      <div class="row-between no-print">
-        <b class="bn" style="color:#6DD400;font-size:15px">🎓 অফিশিয়াল ৫.০০ GPA একাডেমিক ও সাংগঠনিক মার্কশিট</b>
-        <div style="display:flex;gap:8px">
-          <button onclick="downloadMarksheetPng('${esc(m.member_code || m.full_name_en)}')" class="btn btn-green">⬇️ Download PNG</button>
-          <button onclick="window.print()" class="btn btn-royal">🖨️ Print A4</button>
-          <button onclick="$('el-doc-modal').classList.add('hidden')" class="btn btn-danger">✕</button>
-        </div>
-      </div>
+window.ptRenderCurrent = function() {
+  if (_PT.subTab === 'monthly') _ptRenderMonthly();
+  else if (_PT.subTab === 'leaderboard') _ptRenderLeaderboard();
+  else _ptRenderLegacy();
+};
 
-      <div id="el-print-area" style="background:#ffffff;color:#041026;padding:26px 30px;border-radius:12px;border:4px double #00388C;position:relative;font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif">
-        <div style="border:2px solid #D4AF37;padding:20px;border-radius:8px">
-          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #00388C;padding-bottom:12px;margin-bottom:14px">
-            <div style="display:flex;align-items:center;gap:12px">
-              ${hbayefLogo ? `<img src="${esc(hbayefLogo)}" crossorigin="anonymous" style="width:58px;height:58px;object-fit:contain">` : ''}
-              <div>
-                <div style="font-size:18px;font-weight:800;color:#00388C;letter-spacing:.3px">HRIDOY BARUA AKASH YOUTH &amp; EDUCATION FOUNDATION</div>
-                <div style="font-size:12px;font-weight:700;color:#4FA300">HBAYEF CENTRAL EVALUATION &amp; MERIT BOARD • OFFICIAL TRANSCRIPT</div>
-              </div>
-            </div>
-            <div style="text-align:right;font-size:11px">
-              <div style="font-weight:800;color:#00388C">Serial: ${esc(verifyId)}</div>
-              <div>Session: <b>${esc(P_PERIOD)}</b></div>
-              <div>Date: ${new Date().toLocaleDateString('en-GB')}</div>
-            </div>
-          </div>
+function _ptRenderMonthly() {
+  const body = document.getElementById('pt-body');
+  const mems = (window.A_MEMS || []).filter(m => {
+    if (!_PT.search) return true;
+    return `${_ptMemName(m)} ${m.full_name_bn || ''} ${m.member_code || ''} ${_ptDesigText(m.id)}`.toLowerCase().includes(_PT.search);
+  });
 
-          <div style="text-align:center;margin-bottom:14px">
-            <span style="background:#00388C;color:#fff;padding:5px 18px;border-radius:99px;font-size:13px;font-weight:800;letter-spacing:.5px">PERFORMANCE &amp; 5.00 GPA MARKSHEET</span>
-          </div>
+  const rows = mems.map((m, idx) => {
+    const rec = _PT.monthlyMap[m.id] || {};
+    const pts = rec.points ?? '';
+    const rem = rec.remarks || '';
+    const g = ptCalcGPA(pts || 0, 500);
+    return `<tr id="pt-row-${m.id}" class="${_PT.dirtyIds.has(m.id) ? 'pt-dirty' : ''}">
+      <td>${idx + 1}</td>
+      <td>
+        <div style="font-weight:800;color:#FFF">${_ptEsc(_ptMemName(m))}</div>
+        <div style="font-size:11px;color:#94A3B8">${_ptEsc(m.member_code || '')} · ${_ptEsc(_ptDesigText(m.id))}</div>
+      </td>
+      <td><input id="pt-val-${m.id}" type="number" min="0" max="500" class="inp" style="width:88px;font-weight:800;color:#6DD400" value="${pts}" placeholder="0-500" oninput="ptOnInput('${m.id}')" /></td>
+      <td id="pt-gpa-${m.id}"><b style="color:#6DD400">${g.gpa}</b> (${g.grade})<div style="margin-top:3px">${ptTierBadge(pts || 0)}</div></td>
+      <td><input id="pt-rem-${m.id}" type="text" class="inp" style="width:165px" value="${_ptEsc(rem)}" placeholder="মন্তব্য" oninput="ptOnInput('${m.id}')" /></td>
+      <td><button class="btn btn-green bn" onclick="ptSaveRow('${m.id}')">সেভ</button></td>
+    </tr>`;
+  }).join('');
 
-          <div style="display:flex;justify-content:space-between;align-items:center;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:12px 15px;margin-bottom:14px">
-            <div style="font-size:12.5px;line-height:1.65">
-              <div>Name (English): <b>${esc(m.full_name_en)}</b></div>
-              <div class="bn">নাম (বাংলা): <b>${esc(m.full_name_bn)}</b></div>
-              <div>Member ID: <b style="color:#00388C;font-family:monospace">${esc(m.member_code || 'N/A')}</b> &nbsp;|&nbsp; District: <b>${esc(m.district)}</b></div>
-              <div>Designation: <b>${esc(getMemberPrimaryDes(m.id))}</b></div>
-            </div>
-            <img src="${esc(m.photo_url)}" crossorigin="anonymous" style="width:72px;height:86px;border-radius:8px;border:2px solid #00388C;object-fit:contain;background:#fff">
-          </div>
-
-          <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px">
-            <thead>
-              <tr style="background:#00388C;color:#fff">
-                <th style="padding:8px;text-align:left;border:1px solid #00388C">Evaluation Component</th>
-                <th style="padding:8px;text-align:center;border:1px solid #00388C">Obtained Score</th>
-                <th style="padding:8px;text-align:left;border:1px solid #00388C">Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td style="padding:7px 8px;border:1px solid #CBD5E1">Legacy / Base Carry-Forward Points</td><td style="padding:7px 8px;border:1px solid #CBD5E1;text-align:center;font-weight:700">${c.legacy_pts}</td><td style="padding:7px 8px;border:1px solid #CBD5E1">Verified Ledger</td></tr>
-              <tr><td style="padding:7px 8px;border:1px solid #CBD5E1">Organizational Activity &amp; Discipline</td><td style="padding:7px 8px;border:1px solid #CBD5E1;text-align:center;font-weight:700">${c.activity_pts}</td><td style="padding:7px 8px;border:1px solid #CBD5E1">Board Participation</td></tr>
-              <tr><td style="padding:7px 8px;border:1px solid #CBD5E1">Events, Quiz &amp; Olympiad Execution</td><td style="padding:7px 8px;border:1px solid #CBD5E1;text-align:center;font-weight:700">${c.event_pts}</td><td style="padding:7px 8px;border:1px solid #CBD5E1">Event Performance</td></tr>
-              <tr><td style="padding:7px 8px;border:1px solid #CBD5E1">Leadership &amp; Special Bonus Points</td><td style="padding:7px 8px;border:1px solid #CBD5E1;text-align:center;font-weight:700">${c.bonus_pts}</td><td style="padding:7px 8px;border:1px solid #CBD5E1">Authority Evaluation</td></tr>
-              <tr style="background:#EFF6FF;font-weight:800">
-                <td style="padding:8px;border:1px solid #00388C;color:#00388C">TOTAL ORGANIZATIONAL POINTS &amp; LEVEL</td>
-                <td style="padding:8px;border:1px solid #00388C;text-align:center;color:#00388C;font-size:14px">${c.totalPts} Pts (Level ${c.lvl.level})</td>
-                <td style="padding:8px;border:1px solid #00388C;color:#4FA300">${esc(c.lvl.badge)} • Rank #${rank}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-bottom:14px">
-            <div style="padding:8px;border-radius:8px;background:#041026;color:#fff"><div style="font-size:10px;color:#94A3B8">PERCENTAGE</div><div style="font-size:17px;font-weight:800;color:#A6F456">${c.effPct}%</div></div>
-            <div style="padding:8px;border-radius:8px;background:#00388C;color:#fff"><div style="font-size:10px;color:#CBD5E1">LETTER GRADE</div><div style="font-size:17px;font-weight:800;color:#F5DC7B">${c.gpaInfo.grade}</div></div>
-            <div style="padding:8px;border-radius:8px;background:#4FA300;color:#fff"><div style="font-size:10px;color:#ECFCCB">GPA (OUT OF 5.00)</div><div style="font-size:17px;font-weight:800">${c.gpaInfo.gpa}</div></div>
-            <div style="padding:8px;border-radius:8px;background:#1E293B;color:#fff"><div style="font-size:10px;color:#CBD5E1">85/15 AWARD INDEX</div><div style="font-size:17px;font-weight:800;color:#F5DC7B">${awardScore}</div></div>
-          </div>
-
-          <div style="font-size:10px;color:#475569;text-align:center;background:#F1F5F9;padding:6px;border-radius:6px;margin-bottom:22px">
-            <b>5.00 GPA Grading Scale:</b> 90–100% = A+ (5.00) | 80–89% = A (4.00) | 70–79% = A- (3.50) | 60–69% = B (3.00) | 55–59% = C (2.00) | 50–54% = D (0.50) | Below 50% = F (0.00)
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(${Math.max(1, certSigs.length)},1fr);gap:14px;text-align:center;padding-top:8px">
-            ${certSigs.length ? certSigs.map(s => `
-              <div>
-                <div style="height:44px;display:flex;align-items:flex-end;justify-content:center">
-                  ${s.signature_url ? `<img src="${esc(s.signature_url)}" crossorigin="anonymous" style="max-height:42px;object-fit:contain">` : ''}
-                </div>
-                <div style="border-top:1.5px solid #041026;padding-top:4px;font-size:11px">
-                  <b>${esc(s.signer_name || 'Authorized Signatory')}</b>
-                  <div style="color:#475569;font-size:10px">${esc(s.signer_title || s.slot_label)}</div>
-                </div>
-              </div>
-            `).join('') : `
-              <div>
-                <div style="height:44px;display:flex;align-items:flex-end;justify-content:center">
-                  ${A_SIG.signature_url ? `<img src="${esc(A_SIG.signature_url)}" crossorigin="anonymous" style="max-height:42px;object-fit:contain">` : ''}
-                </div>
-                <div style="border-top:1.5px solid #041026;padding-top:4px;font-size:11px">
-                  <b>Hridoy Barua Akash</b>
-                  <div style="color:#475569;font-size:10px">Founder Chairman &amp; CEO, HBAYEF</div>
-                </div>
-              </div>
-            `}
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  modal.classList.remove('hidden');
+  body.innerHTML = `<table class="pt-tbl">
+    <thead><tr><th>#</th><th>মেম্বার ও পদবী</th><th>পয়েন্ট (০–৫০০)</th><th>GPA ও লেভেল</th><th>মন্তব্য</th><th>অ্যাকশন</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="bn" style="text-align:center;padding:18px;color:#94A3B8">কোনো মেম্বার পাওয়া যায়নি</td></tr>'}</tbody>
+  </table>`;
 }
 
-async function downloadMarksheetPng(tag) {
-  const area = $('el-print-area');
-  if (!area || typeof html2canvas !== 'function') return hbToast('PNG জেনারেটর লোড হচ্ছে, একটু পর চেষ্টা করুন।', 'error');
-  try {
-    hbToast('HD মার্কশিট তৈরি হচ্ছে...');
-    const canvas = await html2canvas(area, { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff' });
-    const link = document.createElement('a');
-    link.download = `HBAYEF_Marksheet_${String(tag).replace(/\s+/g, '_')}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    hbToast('মার্কশিট PNG ডাউনলোড সম্পন্ন!', 'success');
-  } catch (err) {
-    hbToast('ডাউনলোড সমস্যা: ' + err.message, 'error');
+function _ptRenderLeaderboard() {
+  const body = document.getElementById('pt-body');
+  const maxPts = Math.max(1, ..._PT.lbRows.map(r => Number(r.total_points ?? r.points ?? 0)));
+  const maxScale = _PT.lbMonth ? 500 : 6000;
+  const list = _PT.lbRows.filter(r => !_PT.search || `${r.full_name || r.full_name_en || r.member_name || ''} ${r.member_code || ''}`.toLowerCase().includes(_PT.search));
+
+  const rows = list.map((r, i) => {
+    const pts = Number(r.total_points ?? r.points ?? 0);
+    const lvl = r.level ?? (Math.floor(pts / 150) + 1);
+    const rem = 150 - (pts % 150);
+    const prog = Math.round(((pts % 150) / 150) * 100);
+    const g = r.gpa != null ? { gpa: Number(r.gpa).toFixed(2), grade: r.grade || '' } : ptCalcGPA(pts, maxScale);
+    const award85 = ((pts / maxPts) * 85).toFixed(2);
+    const rBg = i === 0 ? '#4FA300' : (i === 1 ? '#00388C' : (i === 2 ? '#E10600' : '#475569'));
+    return `<tr>
+      <td><span style="display:inline-block;min-width:26px;text-align:center;padding:3px 7px;border-radius:6px;background:${rBg};color:#FFF;font-weight:800">${i + 1}</span></td>
+      <td><div style="font-weight:800;color:#FFF">${_ptEsc(r.full_name || r.full_name_en || r.member_name || 'Member')}</div><div style="font-size:11px;color:#94A3B8">${_ptEsc(r.member_code || '')}</div></td>
+      <td style="font-size:15px;font-weight:800;color:#6DD400">${pts}</td>
+      <td><div style="font-weight:700">Level ${lvl} <span style="font-size:11px;color:#94A3B8">(+${rem})</span></div><div class="pt-prog"><i style="width:${prog}%"></i></div></td>
+      <td><b>${g.gpa}</b> ${g.grade ? '(' + _ptEsc(g.grade) + ')' : ''}</td>
+      <td><b style="color:#6DD400">${award85}</b> / 85</td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `<table class="pt-tbl">
+    <thead><tr><th>র‍্যাংক</th><th>মেম্বার</th><th>মোট পয়েন্ট</th><th>লেভেল (১৫০/লেভেল)</th><th>GPA</th><th>অ্যাওয়ার্ড (৮৫%)</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="bn" style="text-align:center;padding:18px;color:#94A3B8">কোনো ডাটা নেই</td></tr>'}</tbody>
+  </table>`;
+}
+
+function _ptRenderLegacy() {
+  const body = document.getElementById('pt-body');
+  const mems = (window.A_MEMS || []).filter(m => !_PT.search || `${_ptMemName(m)} ${m.member_code || ''}`.toLowerCase().includes(_PT.search));
+  const rows = mems.map((m, idx) => {
+    const rec = _PT.legacyMap[m.id] || {};
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td><b style="color:#FFF">${_ptEsc(_ptMemName(m))}</b><div style="font-size:11px;color:#94A3B8">${_ptEsc(m.member_code || '')}</div></td>
+      <td><input id="pt-leg-val-${m.id}" type="number" min="0" class="inp" style="width:105px;font-weight:800;color:#6DD400" value="${rec.legacy_points ?? ''}" placeholder="0" /></td>
+      <td><input id="pt-leg-note-${m.id}" type="text" class="inp" style="width:190px" value="${_ptEsc(rec.note || '')}" placeholder="২০২৬ আর্কাইভ নোট" /></td>
+      <td><button class="btn btn-green bn" onclick="ptSaveLegacyRow('${m.id}')">সেভ</button></td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `<table class="pt-tbl">
+    <thead><tr><th>#</th><th>মেম্বার</th><th>লেগ্যাসি পয়েন্ট (${_PT.legacyYear})</th><th>নোট</th><th>অ্যাকশন</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="5" class="bn" style="text-align:center;padding:18px;color:#94A3B8">কোনো মেম্বার নেই</td></tr>'}</tbody>
+  </table>`;
+}
+
+window.ptOnInput = function(memId) {
+  const inp = document.getElementById('pt-val-' + memId);
+  if (!inp) return;
+  let v = Number(inp.value);
+  if (v > 500) { v = 500; inp.value = 500; }
+  if (v < 0) { v = 0; inp.value = 0; }
+  _PT.dirtyIds.add(memId);
+  document.getElementById('pt-row-' + memId)?.classList.add('pt-dirty');
+  const g = ptCalcGPA(v || 0, 500);
+  const cell = document.getElementById('pt-gpa-' + memId);
+  if (cell) cell.innerHTML = `<b style="color:#6DD400">${g.gpa}</b> (${g.grade})<div style="margin-top:3px">${ptTierBadge(v || 0)}</div>`;
+};
+
+window.ptSaveRow = async function(memId) {
+  const pts = Math.min(500, Math.max(0, Number(document.getElementById('pt-val-' + memId)?.value || 0)));
+  const remarks = (document.getElementById('pt-rem-' + memId)?.value || '').trim();
+  const payload = { member_id: memId, point_year: _PT.year, point_month: _PT.month, points: pts, remarks, updated_at: new Date().toISOString() };
+  const { error } = await sb.from('member_monthly_points').upsert(payload, { onConflict: 'member_id,point_year,point_month' });
+  if (error) return _ptToast('সেভ ব্যর্থ: ' + error.message, 'err');
+  _PT.monthlyMap[memId] = payload;
+  _PT.dirtyIds.delete(memId);
+  document.getElementById('pt-row-' + memId)?.classList.remove('pt-dirty');
+  _ptToast('মাসিক পয়েন্ট সেভ হয়েছে!');
+};
+
+window.ptBulkSave = async function() {
+  if (_PT.subTab !== 'monthly') return _ptToast('মাসিক পয়েন্ট ট্যাবে গিয়ে বাল্ক সেভ করুন।', 'err');
+  if (!_PT.dirtyIds.size) return _ptToast('কোনো নতুন পরিবর্তন পাওয়া যায়নি।');
+  const rows = [];
+  _PT.dirtyIds.forEach(memId => {
+    const pts = Math.min(500, Math.max(0, Number(document.getElementById('pt-val-' + memId)?.value || 0)));
+    const remarks = (document.getElementById('pt-rem-' + memId)?.value || '').trim();
+    rows.push({ member_id: memId, point_year: _PT.year, point_month: _PT.month, points: pts, remarks, updated_at: new Date().toISOString() });
+  });
+  const { error } = await sb.from('member_monthly_points').upsert(rows, { onConflict: 'member_id,point_year,point_month' });
+  if (error) return _ptToast('বাল্ক সেভ ব্যর্থ: ' + error.message, 'err');
+  rows.forEach(r => { _PT.monthlyMap[r.member_id] = r; document.getElementById('pt-row-' + r.member_id)?.classList.remove('pt-dirty'); });
+  _PT.dirtyIds.clear();
+  _ptToast(`${rows.length} জন মেম্বারের পয়েন্ট সেভ হয়েছে!`);
+};
+
+window.ptSaveLegacyRow = async function(memId) {
+  const pts = Math.max(0, Number(document.getElementById('pt-leg-val-' + memId)?.value || 0));
+  const note = (document.getElementById('pt-leg-note-' + memId)?.value || '').trim();
+  const payload = { member_id: memId, legacy_year: _PT.legacyYear, legacy_points: pts, note, updated_at: new Date().toISOString() };
+  const { error } = await sb.from('member_points_legacy').upsert(payload, { onConflict: 'member_id,legacy_year' });
+  if (error) return _ptToast('লেগ্যাসি সেভ ব্যর্থ: ' + error.message, 'err');
+  _PT.legacyMap[memId] = payload;
+  _ptToast('লেগ্যাসি পয়েন্ট সেভ হয়েছে!');
+};
+
+window.ptExportCSV = function() {
+  const lines = ['Rank,Name,Code,Points,Level,GPA'];
+  if (_PT.subTab === 'leaderboard' && _PT.lbRows.length) {
+    _PT.lbRows.forEach((r, i) => {
+      const pts = Number(r.total_points ?? r.points ?? 0);
+      const lvl = r.level ?? (Math.floor(pts / 150) + 1);
+      const g = r.gpa != null ? Number(r.gpa).toFixed(2) : ptCalcGPA(pts, _PT.lbMonth ? 500 : 6000).gpa;
+      lines.push(`${i + 1},"${String(r.full_name || r.full_name_en || r.member_name || '').replace(/"/g, '""')}","${r.member_code || ''}",${pts},${lvl},${g}`);
+    });
+  } else {
+    (window.A_MEMS || []).forEach((m, i) => {
+      const pts = Number((_PT.monthlyMap[m.id] || {}).points || 0);
+      lines.push(`${i + 1},"${_ptMemName(m).replace(/"/g, '""')}","${m.member_code || ''}",${pts},${Math.floor(pts / 150) + 1},${ptCalcGPA(pts, 500).gpa}`);
+    });
   }
-}
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `HBAYEF_Points_${_PT.year}_${_PT.subTab}.csv`;
+  a.click();
+};
