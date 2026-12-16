@@ -90,7 +90,8 @@
   <script src="idcard.js?v=5"></script>
   <script>
     window._HUB = {
-      data: null, monthly: [], legacy: [], docs: [], leaves: [], inbox: [], elections: [], receipts: [], picks: {}
+      data: null, myPoints: null, lbRow: null, top3M: [], top3Y: [],
+      monthly: [], legacy: [], docs: [], leaves: [], inbox: [], elections: [], receipts: [], picks: {}
     };
 
     const _HUB_M = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
@@ -126,36 +127,68 @@
     }
 
     function showOnly(id) {
-      ['v-load', 'v-scan', 'v-login', 'v-dash'].forEach(v => $(v).classList.toggle('hidden', v !== id));$('top-logout-btn').classList.toggle('hidden', id !== 'v-dash');
+      ['v-load', 'v-scan', 'v-login', 'v-dash'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+      $('top-logout-btn').classList.toggle('hidden', id !== 'v-dash');
     }
 
     async function loadHubBundle() {
       const sv = getSavedMemberCreds();
-      const mid = _HUB.data?.member?.id;
-      _HUB.monthly = []; _HUB.legacy = []; _HUB.docs = []; _HUB.leaves = []; _HUB.inbox = []; _HUB.elections = []; _HUB.receipts = [];
+      const m = _HUB.data?.member || {};
+      const mid = m.id;
+      const activeYr = new Date().getFullYear() >= 2027 ? new Date().getFullYear() : 2027;
 
+      _HUB.myPoints = null; _HUB.lbRow = null; _HUB.top3M = []; _HUB.top3Y = [];
+      _HUB.monthly = []; _HUB.legacy = []; _HUB.docs = []; _HUB.leaves = [];
+      _HUB.inbox = []; _HUB.elections = []; _HUB.receipts = [];
+
+      // 1. Primary Member Hub RPC (works for ALL members regardless of RLS)
       if (sv?.identifier && sv?.password) {
         try {
-          const { data: b, error } = await sb.rpc('get_member_hub_bundle', { p_identifier: sv.identifier, p_password: sv.password });
+          const { data: b, error } = await sb.rpc('get_member_hub_bundle', {
+            p_identifier: sv.identifier,
+            p_password: sv.password
+          });
           if (!error && b && b.success !== false) {
-            _HUB.monthly = b.monthly_points || b.points || [];
-            _HUB.legacy = b.legacy_points || b.legacy || [];
-            _HUB.docs = b.documents || b.official_documents || b.docs || [];
-            _HUB.leaves = b.leave_requests || b.leaves || [];
-            _HUB.inbox = b.ceo_inbox || b.inbox || b.messages || [];
-            _HUB.elections = b.elections || b.active_elections || b.vip_elections || [];
-            _HUB.receipts = b.voter_receipts || b.receipts || [];
+            _HUB.myPoints = b.my_points || null;
+            _HUB.top3M = Array.isArray(b.top3_monthly) ? b.top3_monthly : [];
+            _HUB.top3Y = Array.isArray(b.top3_yearly) ? b.top3_yearly : [];
+            const hist = b.my_points?.yearly_history || b.monthly_points || b.points || [];
+            if (Array.isArray(hist)) _HUB.monthly = hist;
+            if (Array.isArray(b.legacy_points)) _HUB.legacy = b.legacy_points;
+            else if (b.my_points && Number(b.my_points.legacy_points || 0) > 0) {
+              _HUB.legacy = [{ legacy_year: b.my_points.legacy_year || 2026, legacy_points: Number(b.my_points.legacy_points), note: '2026 Legacy Archive' }];
+            }
+            _HUB.docs = Array.isArray(b.documents) ? b.documents : (b.official_documents || []);
+            _HUB.leaves = Array.isArray(b.leaves) ? b.leaves : (b.leave_requests || []);
+            _HUB.inbox = Array.isArray(b.ceo_inbox) ? b.ceo_inbox : (b.inbox || []);
+            if (Array.isArray(b.vip_term)) _HUB.elections = b.vip_term;
+            else if (b.vip_term && typeof b.vip_term === 'object') _HUB.elections = [b.vip_term];
+            else _HUB.elections = b.elections || b.active_elections || [];
+            _HUB.receipts = Array.isArray(b.my_receipts) ? b.my_receipts : (b.voter_receipts || b.receipts || []);
           }
         } catch (_) {}
       }
 
+      // 2. Public Leaderboard RPC for exact 2027 points (SECURITY DEFINER — works for ALL members!)
+      try {
+        const { data: lb, error: lbErr } = await sb.rpc('get_points_leaderboard', { p_year: activeYr, p_month: null });
+        if (!lbErr && Array.isArray(lb)) {
+          const mine = lb.find(r => (mid && String(r.member_id) === String(mid)) || (m.member_code && String(r.member_code || '').toUpperCase() === String(m.member_code).toUpperCase()));
+          if (mine) {
+            _HUB.lbRow = mine;
+            if (!_HUB.monthly.length && Array.isArray(mine.yearly_history)) _HUB.monthly = mine.yearly_history;
+          }
+        }
+      } catch (_) {}
+
+      // 3. Direct table fallback (only fills empty arrays if permitted)
       if (mid) {
         const jobs = [];
-        if (!_HUB.monthly.length) jobs.push(sb.from('member_monthly_points').select('*').eq('member_id', mid).order('point_year', { ascending: false }).order('point_month', { ascending: false }).then(r => { if (r.data) _HUB.monthly = r.data; }));
-        if (!_HUB.legacy.length) jobs.push(sb.from('member_points_legacy').select('*').eq('member_id', mid).then(r => { if (r.data) _HUB.legacy = r.data; }));
-        if (!_HUB.docs.length) jobs.push(sb.from('official_documents').select('*').eq('recipient_member_id', mid).eq('is_archived_deleted', false).order('created_at', { ascending: false }).then(r => { if (r.data) _HUB.docs = r.data; }));
-        if (!_HUB.leaves.length) jobs.push(sb.from('member_leave_requests').select('*').eq('member_id', mid).order('created_at', { ascending: false }).then(r => { if (r.data) _HUB.leaves = r.data; }));
-        if (!_HUB.inbox.length) jobs.push(sb.from('ceo_confidential_inbox').select('*').eq('member_id', mid).order('created_at', { ascending: false }).then(r => { if (r.data) _HUB.inbox = r.data; }));
+        if (!_HUB.monthly.length) jobs.push(sb.from('member_monthly_points').select('*').eq('member_id', mid).order('point_year', { ascending: false }).order('point_month', { ascending: false }).then(r => { if (r.data?.length) _HUB.monthly = r.data; }));
+        if (!_HUB.legacy.length) jobs.push(sb.from('member_points_legacy').select('*').eq('member_id', mid).then(r => { if (r.data?.length) _HUB.legacy = r.data; }));
+        if (!_HUB.docs.length) jobs.push(sb.from('official_documents').select('*').eq('recipient_member_id', mid).eq('is_archived_deleted', false).order('created_at', { ascending: false }).then(r => { if (r.data?.length) _HUB.docs = r.data; }));
+        if (!_HUB.leaves.length) jobs.push(sb.from('member_leave_requests').select('*').eq('member_id', mid).order('created_at', { ascending: false }).then(r => { if (r.data?.length) _HUB.leaves = r.data; }));
+        if (!_HUB.inbox.length) jobs.push(sb.from('ceo_confidential_inbox').select('*').eq('member_id', mid).order('created_at', { ascending: false }).then(r => { if (r.data?.length) _HUB.inbox = r.data; }));
         await Promise.allSettled(jobs);
       }
 
@@ -166,6 +199,105 @@
       renderInboxPanel();
       renderElectionPanel();
     }
+
+    function hubGetMetrics() {
+      const yr = new Date().getFullYear() >= 2027 ? new Date().getFullYear() : 2027;
+      const mp = _HUB.myPoints || {};
+      const lb = _HUB.lbRow || {};
+      const yrRows = (_HUB.monthly || []).filter(r => Number(r.point_year ?? r.year ?? yr) === yr);
+      const histSum = yrRows.reduce((s, r) => s + Number(r.points ?? r.monthly_points ?? 0), 0);
+      const lbPts = Number(lb.yearly_points ?? lb.total_points ?? lb.points ?? 0);
+      const mpPts = Number(mp.yearly_points ?? 0) || Number(mp.monthly_points ?? 0) || Math.max(0, Number(mp.total_points ?? 0) - Number(mp.legacy_points ?? 0));
+
+      const pts = Math.max(histSum, lbPts, mpPts);
+      const leg = Number(mp.legacy_points ?? lb.legacy_points ?? (_HUB.legacy || []).reduce((s, r) => s + Number(r.legacy_points || 0), 0));
+      const lvl = Math.floor(pts / 150) + 1;
+      const rem = 150 - (pts % 150);
+      const pct = Math.round(((pts % 150) / 150) * 100);
+      const g = hubCalcGPA(pts, Math.max(500, (yrRows.length || 1) * 500));
+      const rank = lb.yearly_rank || lb.total_rank || mp.yearly_rank || mp.total_rank || '';
+      return { yr, pts, leg, lvl, rem, pct, g, rank };
+    }
+
+    function renderHubStatsBar() {
+      const box = $('ov-stats');
+      if (!box) return;
+      const t = hubGetMetrics();
+      box.innerHTML = `
+        <div class="mp-stat"><small>${t.yr} মোট পয়েন্ট${t.rank ? ' · Rank #' + t.rank : ''}</small><strong>${t.pts} PTS</strong></div>
+        <div class="mp-stat"><small>লেভেল (১৫০/লেভেল)</small><strong>Level ${t.lvl}</strong><div class="mp-prog"><i style="width:${t.pct}%"></i></div><small style="margin-top:3px">পরবর্তী: +${t.rem} PTS</small></div>
+        <div class="mp-stat"><small>GPA (5.00 স্কেল)</small><strong style="color:#6DD400">${t.g.gpa} (${t.g.grade})</strong></div>
+        <div class="mp-stat"><small>২০২৬ লেগ্যাসি</small><strong>${t.leg} PTS</strong></div>`;
+    }
+
+    function renderDash(data) {
+      _HUB.data = data;
+      const m = data.member, ds = data.designations || [], panels = data.assigned_panels || [];
+      const { main, wings } = safeResolveOrgs(ds, data.organizations);
+      if (data.notices) hbRenderTicker(data.notices);
+
+      $('v-dash').innerHTML = `
+        <div class="row-between">
+          <div>
+            <h1 style="font-size:23px;font-weight:800;color:#6DD400">Member Dashboard</h1>
+            <div class="bn" style="font-size:12.5px;color:#CBD5E1">লগইন সেভ করা আছে • ${esc(m.full_name_en)} (${esc(m.member_code)})</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px">
+            <button id="t-ov" onclick="swTab('ov')" class="btn btn-green">Overview</button>
+            <button id="t-id" onclick="swTab('id')" class="btn btn-royal bn">🪪 আইডি কার্ড</button>
+            <button id="t-pt" onclick="swTab('pt')" class="btn btn-royal bn">⭐ পয়েন্ট</button>
+            <button id="t-doc" onclick="swTab('doc')" class="btn btn-royal bn">📜 ডকুমেন্টস</button>
+            <button id="t-lv" onclick="swTab('lv')" class="btn btn-royal bn">📅 ছুটি</button>
+            <button id="t-ib" onclick="swTab('ib')" class="btn btn-royal bn">🔒 CEO ইনবক্স</button>
+            <button id="t-el" onclick="swTab('el')" class="btn btn-royal bn">🗳️ ভোট</button>
+            <button id="t-pn" onclick="swTab('pn')" class="btn btn-royal bn">🛡️ প্যানেল (${panels.length})</button>
+            <button id="t-pw" onclick="swTab('pw')" class="btn btn-ghost">Password</button>
+          </div>
+        </div>
+
+        <div id="p-ov" class="grid-3">
+          <div class="card-3d stack" style="grid-column:span 2">
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+              <div style="width:106px;height:124px;border-radius:14px;border:2px solid #6DD400;background:#041026;overflow:hidden;flex-shrink:0"><img src="${esc(m.photo_url)}" style="width:100%;height:100%;object-fit:contain"></div>
+              <div style="flex:1;min-width:195px">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><h2 style="font-size:20px;font-weight:800">${esc(m.full_name_en)}</h2><span class="badge ${hbStatusBadge(m.status)}">${esc(m.status)}</span></div>
+                <div class="bn" style="font-size:15px;font-weight:700;color:#A6F456">${esc(m.full_name_bn)}</div>
+                <div style="margin-top:7px;font-size:12.5px;color:#CBD5E1;line-height:1.7">
+                  <div><b>ID:</b> <span style="color:#6DD400;font-family:monospace;font-weight:700">${esc(m.member_code)}</span> | <b>Joining:</b> ${m.joining_date ? esc(m.joining_date) : '—'}</div>
+                  <div><b>Org:</b> ${esc([main.org_name, ...wings.map(w => w.org_name)].join(' | '))}</div>
+                  <div><b>Blood:</b> <b style="color:#FCA5A5">${esc(m.blood_group)}</b> | <b>DOB:</b> ${esc(m.dob)}</div>
+                  <div><b>Location:</b> ${esc(m.district)}, ${esc(m.division)} | <b>Email:</b> ${esc(m.email)}</div>
+                </div>
+              </div>
+            </div>
+            <div id="ov-stats" class="mp-stats"></div>
+            <div style="padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+              <div style="font-size:13px;font-weight:800;color:#6DD400;margin-bottom:8px">Assigned Designations</div>
+              <div class="grid-2">${ds.length ? ds.map(x => `<div style="padding:10px;border-radius:12px;background:rgba(3,12,28,0.7);border:1px solid rgba(109,212,0,0.22)"><div class="row-between"><span style="font-size:10px;font-weight:800;color:#93C5FD">${esc(x.organization)}</span>${x.is_primary ? '<span class="badge badge-green" style="font-size:9px;padding:1px 7px">PRIMARY</span>' : ''}</div><div style="font-size:13.5px;font-weight:700;margin-top:3px">${esc(x.title_full)}</div>${x.short_code ? `<div style="font-size:11px;color:#94A3B8">Code: ${esc(x.short_code)}</div>` : ''}</div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো পদবী যুক্ত হয়নি।</div>'}</div>
+            </div>
+          </div>
+          <div class="card-3d stack">
+            <div class="bn" style="font-size:14px;font-weight:800;color:#6DD400">📢 অফিশিয়াল নোটিশ</div>
+            <div class="stack" style="max-height:380px;overflow-y:auto">
+              ${(data.notices || []).length ? data.notices.map((n, i) => `<div onclick="hbOpenNoticeModal(${i})" style="padding:11px;border-radius:12px;background:rgba(3,12,28,0.72);border:1px solid rgba(109,212,0,0.2);cursor:pointer"><div class="bn" style="font-size:13px;font-weight:700;color:#A6F456">${esc(n.title)}</div><div class="bn" style="font-size:12px;color:#CBD5E1;margin-top:4px;white-space:pre-line">${esc(n.content)}</div></div>`).join('') : '<div class="bn" style="font-size:12.5px;color:#94A3B8">কোনো নোটিশ নেই।</div>'}
+            </div>
+          </div>
+        </div>
+
+        <div id="p-id" class="card-3d hidden" style="text-align:center">
+          <h2 class="bn" style="font-size:20px;font-weight:800;color:#6DD400">৩ডি ডিজিটাল আইডি কার্ড</h2>
+          <p class="bn" style="font-size:12.5px;color:#CBD5E1;margin:4px 0 18px">কার্ডে ক্লিক করে Front ও Back ফ্লিপ করুন।</p>
+          <div class="card-3d-stage" onclick="$('id-flip').classList.toggle('flipped')"><div id="id-flip" class="card-3d-flipper"><div id="live-f" class="card-face"></div><div id="live-b" class="card-face card-face-back"></div></div></div>
+          <div style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+            <button onclick="$('id-flip').classList.toggle('flipped')" class="btn btn-royal">🔄 Flip Card</button>
+            <button onclick="hbDownloadID('${esc(m.member_code)}','png')" class="btn btn-green">⬇️ Download PNG</button>
+            <button onclick="hbDownloadID('${esc(m.member_code)}','pdf')" class="btn btn-ghost">📄 Download PDF</button>
+          </div>
+        </div>
+
+        <div id="p-pt" class="card-3d stack hidden"></div>
+        <div id="p-doc" class="card-3d stack hidden"></div>
+        <div id}
 
     function renderHubStatsBar() {
       const box = $('ov-stats');
