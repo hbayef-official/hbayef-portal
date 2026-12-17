@@ -221,8 +221,8 @@
     <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). Foundation OS.</div>
   </footer>
 
-  <script src="core.js?v=7"></script>
-  <script src="election-slips.js?v=7"></script>
+  <script src="core.js?v=8"></script>
+  <script src="election-slips.js?v=8"></script>
   <script src="el-admin-core.js?v=7"></script>
   <script src="el-admin-ec.js?v=7"></script>
   <script src="el-admin-cec.js?v=7"></script>
@@ -231,5 +231,20 @@
   <script src="admin-settings.js?v=7"></script>
   <script src="admin-points.js?v=7"></script>
   <script src="admin-posters.js?v=7"></script>
+  <script src="admin-docs.js?v=8"></script>
+  <script src="admin-hr-team.js?v=8"></script>
+  <script>
+    (function () {
+      const _origSw = window.swAdmTab;
+      if (typeof _origSw === 'function') {
+        window.swAdmTab = function (t) {
+          _origSw(t);
+          if (t === 'doc' && typeof mountDocGenerator === 'function') mountDocGenerator();
+          if (t === 'hr' && typeof mountHrTeamHub === 'function') mountHrTeamHub();
+        };
+      }
+    })();
+  </script>
+  
 </body>
 </html>
