@@ -178,3 +178,10 @@ async function hbBootCommon() {
     hbRenderTicker(nRes.data || []);
   } catch (_) {}
 }
+/* Auto-Inject PWA Manifest & Live Notification Engine */
+(function () {
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.appendChild(l);
+  }
+  const s = document.createElement('script'); s.src = 'hb-pwa.js?v=1'; document.head.appendChild(s);
+})();
