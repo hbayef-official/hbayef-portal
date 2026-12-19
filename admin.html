@@ -230,21 +230,55 @@
   <script src="admin.js?v=7"></script>
   <script src="admin-settings.js?v=7"></script>
   <script src="admin-points.js?v=7"></script>
-  <script src="admin-posters.js?v=7"></script>
-  <script src="admin-docs.js?v=8"></script>
-  <script src="admin-hr-team.js?v=8"></script>
+    <script src="admin-points.js?v=10"></script>
+  <script src="admin-posters.js?v=10"></script>
+  <script src="admin-docs.js?v=10"></script>
+  <script src="admin-notice-studio.js?v=10"></script>
+  <script src="admin-hr-team.js?v=10"></script>
+  <style>#hb-pwa-dock{z-index:40!important}.modal-backdrop{z-index:999!important}</style>
   <script>
     (function () {
       const _origSw = window.swAdmTab;
       if (typeof _origSw === 'function') {
         window.swAdmTab = function (t) {
           _origSw(t);
+          if (t === 'pts' && typeof mountPointsSheet === 'function') mountPointsSheet();
           if (t === 'doc' && typeof mountDocGenerator === 'function') mountDocGenerator();
-          if (t === 'hr' && typeof mountHrTeamHub === 'function') mountHrTeamHub();
+          if (t === 'hr') {
+            if (typeof mountHrTeamHub === 'function') mountHrTeamHub();
+            else $('ap-hr').innerHTML = '<div class="card-3d bn" style="color:#FCA5A5">admin-hr-team.js ফাইলটি রুট ফোল্ডারে সঠিকভাবে লোড হয়নি — একবার ফাইলটি চেক করুন।</div>';
+          }
         };
       }
+
+      // Member Profile Edit Modal-এর ভেতর সরাসরি Supreme Authority সুইচ অটো যুক্ত করা
+      function injectSupremeInModal() {
+        const statEl = $('em-stat');
+        const codeVal = ($('em-code')?.value || '').trim().toUpperCase();
+        if (!statEl || !codeVal || !Array.isArray(window.A_MEMS)) return;
+        const mem = A_MEMS.find(m => String(m.member_code || '').toUpperCase() === codeVal);
+        if (!mem) return;
+        let box = $('em-sup-box');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'em-sup-box';
+          box.style.cssText = 'margin:10px 0;padding:11px 13px;border-radius:12px;background:rgba(0,56,140,.28);border:1.5px solid rgba(109,212,0,.45)';
+          statEl.parentNode.insertBefore(box, statEl.nextSibling);
+        }
+        const on = mem.is_supreme_authority === true;
+        box.innerHTML = `<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer">
+          <div>
+            <div class="bn" style="font-size:13px;font-weight:800;color:#6DD400">🛡️ সুপ্রিম অথরিটি মেম্বার (পয়েন্ট ও র‍্যাংক মুক্ত)</div>
+            <div class="bn" style="font-size:11px;color:#CBD5E1">চালু করলে প্রোফাইল ও লিডারবোর্ডে পয়েন্ট থাকবে না (কোনো VIP ব্যাজ দেখাবে না)</div>
+          </div>
+          <input type="checkbox" ${on ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6DD400;flex-shrink:0" onchange="ptToggleSupreme('${mem.id}',this.checked)" />
+        </label>`;
+      }
+
+      const mod = $('edit-modal');
+      if (mod) new MutationObserver(() => { if (!mod.classList.contains('hidden')) setTimeout(injectSupremeInModal, 80); }).observe(mod, { attributes: true, attributeFilter: ['class'] });
     })();
-  </script>
+            </script>
   
 </body>
 </html>
