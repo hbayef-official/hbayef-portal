@@ -229,56 +229,92 @@
   <script src="el-admin-docs.js?v=7"></script>
   <script src="admin.js?v=7"></script>
   <script src="admin-settings.js?v=7"></script>
-  <script src="admin-points.js?v=7"></script>
-    <script src="admin-points.js?v=10"></script>
-  <script src="admin-posters.js?v=10"></script>
-  <script src="admin-docs.js?v=10"></script>
-  <script src="admin-notice-studio.js?v=10"></script>
-  <script src="admin-hr-team.js?v=10"></script>
-  <style>#hb-pwa-dock{z-index:40!important}.modal-backdrop{z-index:999!important}</style>
+    <script>
+    (function () {
+      const bind = (k, get, set) => {
+        if (!(k in window)) { try { Object.defineProperty(window, k, { get, set, configurable: true }); } catch (_) {} }
+      };
+      try { if (typeof A_MEMS !== 'undefined') bind('A_MEMS', () => A_MEMS, v => { A_MEMS = v; }); } catch (_) {}
+      try { if (typeof A_DES !== 'undefined') bind('A_DES', () => A_DES, v => { A_DES = v; }); } catch (_) {}
+      try { if (typeof A_ORGLIST !== 'undefined') bind('A_ORGLIST', () => A_ORGLIST, v => { A_ORGLIST = v; }); } catch (_) {}
+      try { if (typeof A_VAULT_SIGS !== 'undefined') bind('A_VAULT_SIGS', () => A_VAULT_SIGS, v => { A_VAULT_SIGS = v; }); } catch (_) {}
+      try { if (typeof A_SIG !== 'undefined') bind('A_SIG', () => A_SIG, v => { A_SIG = v; }); } catch (_) {}
+    })();
+  </script>
+  <script src="admin-points.js?v=11"></script>
+  <script src="admin-posters.js?v=11"></script>
+  <script src="admin-docs.js?v=11"></script>
+  <script src="admin-notice-studio.js?v=11"></script>
+  <script src="admin-hr-team.js?v=11"></script>
+  <style>#hb-pwa-dock{z-index:35!important}.modal-backdrop{z-index:999!important}</style>
   <script>
     (function () {
-      const _origSw = window.swAdmTab;
-      if (typeof _origSw === 'function') {
+      if (typeof window.swAdmTab === 'function') {
+        const _origSw = window.swAdmTab;
         window.swAdmTab = function (t) {
           _origSw(t);
           if (t === 'pts' && typeof mountPointsSheet === 'function') mountPointsSheet();
+          if (t === 'pst' && typeof mountPosterStudio === 'function') mountPosterStudio();
           if (t === 'doc' && typeof mountDocGenerator === 'function') mountDocGenerator();
-          if (t === 'hr') {
-            if (typeof mountHrTeamHub === 'function') mountHrTeamHub();
-            else $('ap-hr').innerHTML = '<div class="card-3d bn" style="color:#FCA5A5">admin-hr-team.js ফাইলটি রুট ফোল্ডারে সঠিকভাবে লোড হয়নি — একবার ফাইলটি চেক করুন।</div>';
-          }
+          if (t === 'hr' && typeof mountHrTeamHub === 'function') mountHrTeamHub();
         };
       }
 
-      // Member Profile Edit Modal-এর ভেতর সরাসরি Supreme Authority সুইচ অটো যুক্ত করা
-      function injectSupremeInModal() {
+      window._hbSaveSupFlag = async function (mid, val) {
+        if (typeof window.ptToggleSupreme === 'function') return window.ptToggleSupreme(mid, val);
+        const { error } = await sb.from('members').update({ is_supreme_authority: !!val }).eq('id', mid);
+        if (error) return hbToast('সেভ ব্যর্থ: ' + error.message, 'error');
+        const m = (window.A_MEMS || []).find(x => String(x.id) === String(mid));
+        if (m) m.is_supreme_authority = !!val;
+        hbToast(val ? 'সুপ্রিম অথরিটি চালু হয়েছে (পয়েন্টমুক্ত)।' : 'স্বাভাবিক মেম্বার (পয়েন্ট চালু)।', 'success');
+      };
+
+      async function injectSupremeBox(editId) {
         const statEl = $('em-stat');
+        if (!statEl) return;
+        const list = window.A_MEMS || [];
         const codeVal = ($('em-code')?.value || '').trim().toUpperCase();
-        if (!statEl || !codeVal || !Array.isArray(window.A_MEMS)) return;
-        const mem = A_MEMS.find(m => String(m.member_code || '').toUpperCase() === codeVal);
+        const nameVal = ($('em-en')?.value || '').trim().toLowerCase();
+        const mem = list.find(m => editId && String(m.id) === String(editId))
+          || (codeVal ? list.find(m => String(m.member_code || '').toUpperCase() === codeVal) : null)
+          || (nameVal ? list.find(m => String(m.full_name_en || '').toLowerCase() === nameVal) : null);
         if (!mem) return;
+
+        if (typeof mem.is_supreme_authority !== 'boolean') {
+          try {
+            const { data } = await sb.from('members').select('is_supreme_authority').eq('id', mem.id).maybeSingle();
+            if (data) mem.is_supreme_authority = data.is_supreme_authority === true;
+          } catch (_) {}
+        }
+
         let box = $('em-sup-box');
         if (!box) {
           box = document.createElement('div');
           box.id = 'em-sup-box';
-          box.style.cssText = 'margin:10px 0;padding:11px 13px;border-radius:12px;background:rgba(0,56,140,.28);border:1.5px solid rgba(109,212,0,.45)';
+          box.style.cssText = 'margin:10px 0;padding:11px 13px;border-radius:12px;background:rgba(0,56,140,.32);border:1.5px solid #6DD400';
           statEl.parentNode.insertBefore(box, statEl.nextSibling);
         }
         const on = mem.is_supreme_authority === true;
         box.innerHTML = `<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer">
           <div>
             <div class="bn" style="font-size:13px;font-weight:800;color:#6DD400">🛡️ সুপ্রিম অথরিটি মেম্বার (পয়েন্ট ও র‍্যাংক মুক্ত)</div>
-            <div class="bn" style="font-size:11px;color:#CBD5E1">চালু করলে প্রোফাইল ও লিডারবোর্ডে পয়েন্ট থাকবে না (কোনো VIP ব্যাজ দেখাবে না)</div>
+            <div class="bn" style="font-size:11px;color:#CBD5E1">নতুন অ্যাপ্রুভ বা এডিটের সময় টিক দিলে পয়েন্ট থাকবে না (কোনো VIP লেখা দেখাবে না)</div>
           </div>
-          <input type="checkbox" ${on ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6DD400;flex-shrink:0" onchange="ptToggleSupreme('${mem.id}',this.checked)" />
+          <input type="checkbox" ${on ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6DD400;flex-shrink:0" onchange="window._hbSaveSupFlag('${mem.id}',this.checked)" />
         </label>`;
       }
 
+      if (typeof window.openEditModal === 'function') {
+        const _origEdit = window.openEditModal;
+        window.openEditModal = function (id) {
+          window._HB_EDIT_MID = id;
+          const r = _origEdit.apply(this, arguments);
+          setTimeout(() => injectSupremeBox(id), 80);
+          return r;
+        };
+      }
       const mod = $('edit-modal');
-      if (mod) new MutationObserver(() => { if (!mod.classList.contains('hidden')) setTimeout(injectSupremeInModal, 80); }).observe(mod, { attributes: true, attributeFilter: ['class'] });
+      if (mod) new MutationObserver(() => { if (!mod.classList.contains('hidden')) setTimeout(() => injectSupremeBox(window._HB_EDIT_MID), 100); }).observe(mod, { attributes: true, attributeFilter: ['class'] });
     })();
-            </script>
+  </script>
   
-</body>
-</html>
