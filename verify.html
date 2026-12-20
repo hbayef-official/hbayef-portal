@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>HBAYEF Official Verification Portal</title>
+  <link rel="stylesheet" href="theme.css?v=7" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <img class="hb-dynamic-logo hidden" style="width:42px;height:42px;border-radius:10px;background:#FFF;padding:3px;object-fit:contain" alt="HBAYEF" />
+      <div>
+        <div style="font-weight:900;font-size:15px;letter-spacing:.3px">HBAYEF</div>
+        <div style="font-size:11px;font-weight:800;color:#6DD400">VERIFY PORTAL</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:7px">
+      <a href="index.html" class="btn btn-ghost">Home</a>
+      <a href="member.html" class="btn btn-royal">Member Portal</a>
+      <a href="election.html" class="btn btn-green bn">🗳️ নির্বাচন</a>
+    </div>
+  </header>
+
+  <main style="max-width:620px;margin:20px auto;padding:0 14px">
+    <div class="hb-vf-sec" style="margin-top:0">
+      <div style="text-align:center;margin-bottom:14px">
+        <span class="badge badge-green">OFFICIAL DIGITAL VERIFICATION</span>
+        <h1 class="bn" style="font-size:22px;font-weight:900;color:#6DD400;margin:6px 0 4px">সদস্য ও ডকুমেন্ট যাচাইকরণ</h1>
+        <div class="bn" style="font-size:12.5px;color:#CBD5E1">সদস্য আইডি কোড (যেমন: FCC271) অথবা সনদের যাচাই কোড লিখুন বা QR কোড স্ক্যান করুন</div>
+      </div>
+      <div class="hb-vf-box">
+        <input id="vp-code" class="hb-vf-inp" placeholder="আইডি বা যাচাই কোড লিখুন" onkeydown="if(event.key==='Enter')runPageVerify()" />
+        <button onclick="runPageVerify()" class="hb-vf-btn bn">যাচাই করুন</button>
+      </div>
+      <div id="vp-result"></div>
+      <div id="vp-actions" class="hidden no-print" style="display:flex;gap:8px;margin-top:12px">
+        <button onclick="window.print()" class="btn btn-royal bn" style="flex:1">🖨️ প্রিন্ট করুন</button>
+        <button onclick="copyVerifyLink()" class="btn btn-ghost bn" style="flex:1">🔗 লিংক কপি</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF).</div>
+  </footer>
+
+  <script src="core.js?v=8"></script>
+  <script src="home-team.js?v=2"></script>
+  <script>
+    async function runPageVerify() {
+      const code = ($('vp-code')?.value || '').trim();
+      if (!code) return hbToast('যাচাই কোড লিখুন।', 'error');
+      const u = new URL(location.href);
+      u.searchParams.set('code', code);
+      history.replaceState({}, '', u.toString());
+      await window.hbRunCleanVerify(code, $('vp-result'));
+      $('vp-actions')?.classList.remove('hidden');
+    }
+    function copyVerifyLink() {
+      navigator.clipboard.writeText(location.href).then(() => hbToast('ভেরিফাই লিংক কপি হয়েছে!', 'success'));
+    }
+    window.addEventListener('DOMContentLoaded', async () => {
+      try { await hbBootCommon(); } catch (_) {}
+      const q = new URLSearchParams(location.search).get('code');
+      if (q) { $('vp-code').value = q; setTimeout(runPageVerify, 300); }
+    });
+  </script>
+</body>
+</html>
