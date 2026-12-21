@@ -183,5 +183,6 @@ async function hbBootCommon() {
   if (!document.querySelector('link[rel="manifest"]')) {
     const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.appendChild(l);
   }
-  const s = document.createElement('script'); s.src = 'hb-pwa.js?v=4'; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'hb-pwa.js?v=5'; document.head.appendChild(s);
+(function(){var s=document.createElement('script');s.src='hb-tv.js?v=1';document.head.appendChild(s);})();
 })();
