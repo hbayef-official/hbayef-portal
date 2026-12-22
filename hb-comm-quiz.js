@@ -343,27 +343,31 @@
         <div><div style="font-size:10px;font-weight:800;color:#F5DC7B">🏆 TOP-3 CERTIFICATE (${C.prevMonthKey})</div><div style="font-size:12.5px;font-weight:900">গত মাসে আপনি #${_bn(prevWin.rank_no)} (${prevWin.total_marks}/150)</div></div>
         <button type="button" onclick="window.hbCQCert('${_e(prevWin.member_code)}')" style="background:#FFF;color:#061838;border:none;border-radius:8px;padding:7px 11px;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap">📜 সার্টিফিকেট</button>
       </div>` : ''}
-      ${myRow ? `<div class="hcq-stats"><div class="hcq-st"><b>${_bn(myRow.total_marks)} / ১৫০</b><small>চলতি মাস (#${_bn(myRow.rank_no)})</small></div><div class="hcq-st"><b>${myG.grade} (${myG.gpa})</b><small>গ্রেড ও জিপিএ</small></div><div class="hcq-st"><b>+${_bn(myG.bp)} / ৩০</b><small>বোর্ড পয়েন্ট</small></div></div>` : ''}
+      ${myRow ? `<div class="hcq-stats"><div class="hcq-st"><b>${_bn(myRow.total_marks)} / ১৫০</b><small>চলতি মাস নম্বর (#${_bn(myRow.rank_no)})</small></div><div class="hcq-st"><b>${myG.grade} (${myG.gpa})</b><small>গ্রেড ও জিপিএ</small></div><div class="hcq-st"><b>+${_bn(myG.bp)} / ৩০</b><small>বোর্ড পয়েন্ট</small></div></div>` : ''}
       ${C.done ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#DCFCE7;border:1.5px solid #006A4E;border-radius:9px;padding:9px 11px;color:#14532D;font-size:12.5px;font-weight:800"><span>✅ আজকের স্কোর: ${_bn(C.done.score)} / ৫</span><button type="button" onclick="window.hbCQEnterQuiz('${inpId}')" style="background:#061838;color:#FFF;border:none;border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer">উত্তর দেখুন</button></div>`
         : `<div class="hcq-inprow"><input id="${inpId}" class="hcq-inp" placeholder="আইডি কোড (FCC271)" value="${_e(mem.code)}" ${isProfile && mem.code ? 'readonly' : ''} /><button type="button" class="hcq-enter" onclick="window.hbCQEnterQuiz('${inpId}')">📝 কুইজে ঢুকুন</button></div>`}
     </div>`;
   };
 
-  C.renderRankCard = function (boxId) {
+    C.renderRankCard = function (boxId) {
     const el = document.getElementById(boxId); if (!el) return;
-    const mem = getMem(), myCode = (mem.code || '').toUpperCase();
-    const myRow = myCode ? C.board.find(r => r.member_code === myCode) : null;
-    const top3 = C.board.slice(0, 3);
+    // Public ONLY during the 1st–7th of each month (showing previous completed month's Top 3).
+    // Automatically hides/clears after 1 week (day 8 onward) and stays hidden during the active month.
+    const dayOfMonth = new Date().getDate();
+    if (dayOfMonth > 7) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    const top3 = (C.prevBoard || []).slice(0, 3);
+    if (!top3.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.style.display = 'block';
     el.innerHTML = `<div class="hcq-card" style="border-top-color:#D4AF37">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px">
-        <b style="font-size:13px;color:#061838">🏆 কুইজ র‍্যাংকিং (সেরা ৩ • মাস শেষে প্রোফাইলে সার্টিফিকেট)</b>
-        <span class="hcq-ym">${C.monthKey}</span>
+        <b style="font-size:13px;color:#061838">🏆 গত মাসের কুইজ সেরা ৩ (প্রোফাইলে সার্টিফিকেট ইস্যু হয়েছে)</b>
+        <span class="hcq-ym">${C.prevMonthKey}</span>
       </div>
-      ${top3.length ? top3.map((r, i) => {
+      ${top3.map((r, i) => {
         const g = C.grade150(r.total_marks);
         return `<div class="hcq-lb"><div style="min-width:0"><b>${['🥇','🥈','🥉'][i]} ${_e(r.full_name_en)}</b> <small style="color:#475569">(${_e(r.member_code)})</small><div style="font-size:10.5px;color:#006A4E;font-weight:700">${r.total_marks}/150 • Grade ${g.grade} (GPA ${g.gpa}) • +${g.bp} Board Pts</div></div><b style="color:#061838;white-space:nowrap">#${_bn(r.rank_no)}</b></div>`;
-      }).join('') : '<div style="font-size:12px;color:#64748B;text-align:center;padding:8px">এই মাসে এখনো কেউ কুইজ জমা দেয়নি।</div>'}
-      ${myRow && Number(myRow.rank_no) > 3 ? `<div class="hcq-lb self" style="margin-top:8px"><div><b>আপনার অবস্থান: ${_e(myRow.full_name_en)}</b><div style="font-size:10.5px;color:#006A4E;font-weight:700">${myRow.total_marks}/150 • +${C.grade150(myRow.total_marks).bp} Board Pts</div></div><b style="color:#006A4E">#${_bn(myRow.rank_no)}</b></div>` : ''}
+      }).join('')}
+      <div style="font-size:10.5px;color:#64748B;text-align:center;margin-top:6px">ফলাফলটি মাসের ৭ তারিখ পর্যন্ত প্রকাশিত থাকবে, এরপর স্বয়ংক্রিয়ভাবে সরে যাবে।</div>
     </div>`;
   };
 
