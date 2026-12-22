@@ -185,4 +185,6 @@ async function hbBootCommon() {
   }
   const s = document.createElement('script'); s.src = 'hb-pwa.js?v=20'; document.head.appendChild(s);
 (function(){var s=document.createElement('script');s.src='hb-tv.js?v=22';document.head.appendChild(s);})();
+(function(){var s=document.createElement('script');s.src='hb-quiz.js?v=24';document.head.appendChild(s);})();
+  
 })();
