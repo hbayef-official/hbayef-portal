@@ -184,5 +184,5 @@ async function hbBootCommon() {
     const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.appendChild(l);
   }
   const s = document.createElement('script'); s.src = 'hb-pwa.js?v=20'; document.head.appendChild(s);
-(function(){var s=document.createElement('script');s.src='hb-tv.js?v=20';document.head.appendChild(s);})();
+(function(){var s=document.createElement('script');s.src='hb-tv.js?v=21';document.head.appendChild(s);})();
 })();
