@@ -1,5 +1,5 @@
-/* HBAYEF Foundation OS — Network-First Cache Engine (sw.js v20) */
-const CACHE_NAME = 'hbayef-os-v20';
+/* HBAYEF Foundation OS — Network-First Cache Engine (sw.js v50) */
+const CACHE_NAME = 'hbayef-os-v50';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -17,8 +17,4 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(e.request))
   );
-});
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil(clients.openWindow(e.notification.data?.url || './index.html'));
 });
