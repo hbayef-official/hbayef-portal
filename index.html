@@ -8,84 +8,46 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="theme.css?v=5" />
+  <link rel="stylesheet" href="theme.css?v=50" />
 </head>
 <body>
+  <!-- Quick Once-Per-Session Institutional Intro -->
   <div id="hb-splash">
     <div class="splash-emblem">
       <img class="hb-dynamic-logo hidden" src="" alt="HBAYEF Logo" />
       <div id="splash-fallback" style="text-align:center;color:#00388C">
-        <div style="font-size:22px;font-weight:800;line-height:1">HBAYEF</div>
-        <div style="font-size:9px;font-weight:700;color:#4FA300;letter-spacing:1px;margin-top:4px">FOUNDATION</div>
+        <div style="font-size:20px;font-weight:800;line-height:1">HBAYEF</div>
+        <div style="font-size:8.5px;font-weight:700;color:#159A5C;letter-spacing:1px;margin-top:4px">FOUNDATION</div>
       </div>
     </div>
-    <h1 style="margin-top:20px;font-size:clamp(18px,4vw,26px);font-weight:800;color:#fff">
-      Hridoy Barua Akash <span style="color:#6DD400">Youth</span> <span style="color:#E10600">&amp;</span> <span style="color:#6DD400">Education</span> Foundation
+    <h1 style="margin-top:18px;font-size:clamp(17px,4vw,24px);font-weight:800;color:#FFF">
+      Hridoy Barua Akash <span style="color:#34D399">Youth &amp; Education</span> Foundation
     </h1>
-    <div style="margin-top:6px;font-size:11.5px;letter-spacing:1.4px;color:#CBD5E1;text-transform:uppercase">
+    <div style="margin-top:6px;font-size:11px;letter-spacing:1.4px;color:#94A3B8;text-transform:uppercase">
       TALENTOVA • GENIUS X • NB EXCELSTAR PLATFORM
     </div>
-    <button onclick="closeSplash()" class="btn btn-green" style="margin-top:20px;border-radius:99px;padding:8px 20px">Enter Portal →</button>
   </div>
 
-  <div class="orb" style="width:360px;height:360px;background:#00388C;top:-90px;left:-90px"></div>
-  <div class="orb" style="width:300px;height:300px;background:#4FA300;bottom:70px;right:-80px"></div>
-
-  <header class="site-header">
-    <div class="wrap nav-row">
-      <a href="index.html" class="brand-link">
-        <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
-        <div>
-          <div class="brand-title">HBAYEF <span>FOUNDATION</span></div>
-          <div class="brand-sub">Hridoy Barua Akash Youth &amp; Education Foundation</div>
-        </div>
-      </a>
-      <nav class="nav-links">
-        <a href="#wings" class="btn btn-ghost">Wings</a>
-        <a href="#register" class="btn btn-ghost">Register</a>
-        <a href="election.html" class="btn btn-royal bn">🗳️ নির্বাচন</a>
-        <a id="nav-member-btn" href="member.html" class="btn btn-green">🪪 Member Login</a>
-      </nav>
+  <!-- Shared Ticker & Registration Source (Moved into Home Shell by home-team.js) -->
+  <div id="hb-ticker-bar" class="ticker-bar hidden">
+    <div class="wrap ticker-inner">
+      <span class="ticker-pill bn">🔔 নোটিশ</span>
+      <div class="ticker-viewport"><button id="hb-ticker-track" class="ticker-track bn" onclick="hbOpenNoticeModal(-1)"></button></div>
+      <button onclick="hbOpenNoticeModal(-1)" class="bn" style="background:none;border:none;color:#34D399;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0">সব দেখুন</button>
     </div>
-    <div id="hb-ticker-bar" class="ticker-bar hidden">
-      <div class="wrap ticker-inner">
-        <span class="ticker-pill bn">📢 নোটিশ</span>
-        <div class="ticker-viewport"><button id="hb-ticker-track" class="ticker-track bn" onclick="hbOpenNoticeModal(-1)"></button></div>
-        <button onclick="hbOpenNoticeModal(-1)" class="bn" style="background:none;border:none;color:#6DD400;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0">সব দেখুন</button>
-      </div>
-    </div>
-  </header>
+  </div>
 
-  <main class="wrap stack" style="position:relative;z-index:10;flex:1;padding-top:28px;padding-bottom:44px;gap:30px">
-    <section class="card-3d" style="text-align:center;padding:34px 20px">
-      <span class="badge badge-green" style="letter-spacing:1px;text-transform:uppercase">Official Foundation &amp; Governance Portal</span>
-      <h1 style="font-size:clamp(26px,5vw,46px);font-weight:800;margin-top:14px;line-height:1.15">
-        Hridoy Barua Akash<br/><span style="color:#6DD400">Youth</span> <span style="color:#E10600">&amp;</span> <span style="color:#6DD400">Education</span> Foundation
-      </h1>
-      <div style="margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-        <a href="member.html" class="btn btn-green" style="padding:11px 22px;font-size:13.5px">🪪 Member Portal</a>
-        <a href="#register" class="btn btn-royal" style="padding:11px 22px;font-size:13.5px">📝 Board Registration</a>
-        <a href="election.html" class="btn btn-ghost bn" style="padding:11px 18px;font-size:13.5px">🗳️ Election Hub</a>
-      </div>
-    </section>
-
-    <section id="wings" class="stack"><div id="wings-grid" class="grid-4"></div></section>
-    <section id="notices" class="card-3d stack"><div id="home-notices" class="grid-2"></div></section>
-
-    <section id="register" class="card-3d stack" style="max-width:740px;width:100%;margin:0 auto">
-      <div>
-        <span class="badge badge-blue">Board Membership</span>
-        <h2 style="font-size:22px;font-weight:800;margin-top:6px">Board Member Registration</h2>
-        <p class="bn" style="font-size:13px;color:#CBD5E1;margin-top:4px">সকল তথ্য সঠিকভাবে জমা দিন। অ্যাডমিন অ্যাপ্রুভ করলে ইমেইল বা আইডি কোড দিয়ে লগইন করতে পারবেন।</p>
-      </div>
+  <main class="hidden">
+    <section id="register" class="stack">
+      <p class="bn" style="font-size:12.5px;color:#94A3B8">সকল তথ্য সঠিকভাবে জমা দিন। অ্যাডমিন অ্যাপ্রুভ করে আইডি কোড ও পদবী দিলে আপনি লগইন করতে পারবেন।</p>
       <form id="reg-form" class="stack">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px;border-radius:14px;background:rgba(3,12,28,0.65);border:1px solid rgba(109,212,0,0.28)">
-          <div style="width:94px;height:112px;border-radius:12px;border:2px dashed rgba(109,212,0,0.6);background:#041026;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
-            <img id="reg-prev" class="hidden" style="width:100%;height:100%;object-fit:contain" alt="Preview" />
-            <span id="reg-ph" style="font-size:10.5px;color:#94A3B8;text-align:center;padding:4px">Full Photo</span>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#081224;border:1px solid rgba(148,163,184,.2)">
+          <div style="width:86px;height:104px;border-radius:10px;border:1.5px dashed rgba(52,211,153,.5);background:#060E1C;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
+            <img id="reg-prev" class="hidden" style="width:100%;height:100%;object-fit:cover;object-position:top center" alt="Preview" />
+            <span id="reg-ph" style="font-size:10px;color:#94A3B8;text-align:center;padding:4px">Photo</span>
           </div>
-          <div style="flex:1;min-width:200px">
-            <label class="bn" style="display:block;font-size:12.5px;font-weight:700;color:#A6F456;margin-bottom:6px">Member Photo *</label>
+          <div style="flex:1;min-width:185px">
+            <label class="bn" style="display:block;font-size:12px;font-weight:700;color:#6EE7B7;margin-bottom:6px">Member Photo *</label>
             <input id="reg-photo" type="file" accept="image/*" required class="inp" />
           </div>
         </div>
@@ -106,42 +68,22 @@
           <input id="reg-p1" type="password" required placeholder="Password *" class="inp" />
           <input id="reg-p2" type="password" required placeholder="Confirm Password *" class="inp" />
         </div>
-        <button id="reg-btn" type="submit" class="btn btn-green" style="padding:12px;font-size:14px">Submit Registration</button>
+        <button id="reg-btn" type="submit" class="btn btn-green" style="padding:11px;font-size:14px">Submit Registration</button>
       </form>
-      <div id="reg-done" class="hidden stack" style="text-align:center;padding:24px 0">
-        <div style="font-size:48px">✅</div>
-        <h3 style="color:#6DD400;font-size:20px;font-weight:800">Registration Submitted Successfully!</h3>
-        <p class="bn" style="font-size:13.5px;color:#CBD5E1">আপনার আবেদন জমা হয়েছে। অ্যাডমিন অ্যাপ্রুভ করার পর আপনি Member Portal-এ লগইন করতে পারবেন।</p>
+      <div id="reg-done" class="hidden stack" style="text-align:center;padding:20px 0">
+        <div style="font-size:40px">✅</div>
+        <h3 style="color:#34D399;font-size:18px;font-weight:800">Registration Submitted!</h3>
+        <p class="bn" style="font-size:13px;color:#CBD5E1">আপনার আবেদন জমা হয়েছে। অ্যাডমিন অ্যাপ্রুভ করার পর আপনি Member Portal-এ লগইন করতে পারবেন।</p>
         <div><button onclick="resetReg()" class="btn btn-royal">Submit Another</button></div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). All Rights Reserved.</div>
-    <a href="admin.html" class="admin-foot-link">Master Admin Portal</a>
-  </footer>
-
-  <!-- Exact Single-Order Script Stack (Zero Duplicates, Version Locked v40) -->
-  <script>window.__HB_EXPLICIT_SCRIPTS = true;</script>
-  <script src="core.js?v=40"></script>
+  <script src="core.js?v=50"></script>
   <script>
     function closeSplash() { $('hb-splash')?.classList.add('done'); }
-    function replaySplash() { $('hb-splash')?.classList.remove('done'); setTimeout(closeSplash, 1200); }
-
-    function renderWingsFallback() {
-      if (document.body.classList.contains('hb-gov-home')) return;
-      $('wings-grid').innerHTML = HB_ORGS.map(o => {
-        const logoUrl = HB_ORG_MAP[o.key]?.logo_url;
-        return `<div class="card-3d card-lift stack"><div><div class="row-between" style="margin-bottom:10px"><div style="width:48px;height:48px;border-radius:12px;background:#fff;padding:4px;border:2px solid #4FA300;display:flex;align-items:center;justify-content:center">${logoUrl ? `<img src="${esc(logoUrl)}" style="width:100%;height:100%;object-fit:contain">` : `<b>${esc(o.key.slice(0, 4))}</b>`}</div><span class="badge ${o.key === 'HBAYEF' ? 'badge-green' : 'badge-blue'}">${esc(o.tag)}</span></div><h3 style="font-size:15.5px;font-weight:800">${esc(o.title)}</h3><p class="bn" style="font-size:12px;margin-top:6px">${esc(o.bn)}</p></div></div>`;
-      }).join('');
-    }
-    function renderNoticesFallback() {
-      if (document.body.classList.contains('hb-gov-home')) return;
-      $('home-notices').innerHTML = HB_NOTICES.length
-        ? HB_NOTICES.slice(0, 6).map((n, i) => `<div onclick="hbOpenNoticeModal(${i})" style="padding:12px;border-radius:12px;border:1px solid #CBD5E1;cursor:pointer"><div class="bn" style="font-weight:700;color:#006A4E">${esc(n.title || '')}</div></div>`).join('')
-        : '<div class="bn" style="font-size:13px">কোনো নোটিশ নেই।</div>';
-    }
+    if (sessionStorage.getItem('hb_splash_seen')) closeSplash();
+    else { sessionStorage.setItem('hb_splash_seen', '1'); setTimeout(closeSplash, 900); }
 
     BLOOD_GROUPS.forEach(b => $('reg-blood').add(new Option(b, b)));
     Object.keys(BD_DIVISIONS).forEach(d => $('reg-div').add(new Option(d, d)));
@@ -178,17 +120,8 @@
       finally { btn.disabled = false; btn.textContent = 'Submit Registration'; }
     };
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      setTimeout(closeSplash, 1100);
-      await hbBootCommon();
-      renderWingsFallback();
-      renderNoticesFallback();
-    });
+    window.addEventListener('DOMContentLoaded', () => hbBootCommon());
   </script>
-  <script src="hb-pwa.js?v=40"></script>
-  <script src="hb-tv.js?v=40"></script>
-  <script src="home-team.js?v=40"></script>
-  <script src="hb-comm-quiz.js?v=40"></script>
-  <script src="hb-festival-fix.js?v=41"></script>
+  <script src="home-team.js?v=50"></script>
 </body>
 </html>
