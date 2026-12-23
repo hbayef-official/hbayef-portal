@@ -200,7 +200,7 @@ async function hbBootCommon() {
     const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.appendChild(l);
   }
   if (window.__HB_EXPLICIT_SCRIPTS) return;
-  const queue = ['hb-pwa.js?v=40', 'hb-tv.js?v=40', 'hb-festival-fix.js?v=40'];
+  const queue = ['hb-pwa.js?v=40', 'hb-tv.js?v=40', 'hb-festival-fix.js?v=41'];
   let idx = 0;
   function loadNext() {
     if (idx >= queue.length) return;
