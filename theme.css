@@ -1,205 +1,203 @@
-/* HBAYEF Official Design System — Matched to HBAYEF Logo (Royal Blue, Growth Green, Crimson Accent, Crisp White) */
+/* HBAYEF Official Design System v50 — Refined Midnight Navy, Royal Blue & Emerald Green */
 :root {
-  --bg-deep: #041026;
-  --bg-navy: #071B3E;
+  --bg-deep: #060E1C;
+  --bg-surface: #0D1B30;
+  --bg-surface-2: #12233E;
   --royal: #00388C;
-  --royal-bright: #1456C2;
-  --green: #4FA300;
-  --green-bright: #6DD400;
-  --red-accent: #E10600;
-  --gold: #E2B93B;
+  --royal-bright: #1D63DC;
+  --emerald: #159A5C;
+  --emerald-soft: #34D399;
+  --crimson: #DC2626;
+  --gold: #E0B44C;
   --white: #FFFFFF;
-  --text-main: #F8FAFC;
-  --text-muted: #CBD5E1;
-  --border-glow: rgba(109, 212, 0, 0.28);
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(56, 130, 246, 0.34);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
+
 body {
   font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
   background:
-    radial-gradient(circle at 12% 8%, rgba(0, 56, 140, 0.65) 0%, transparent 45%),
-    radial-gradient(circle at 88% 14%, rgba(79, 163, 0, 0.24) 0%, transparent 40%),
-    radial-gradient(circle at 50% 95%, rgba(0, 56, 140, 0.35) 0%, transparent 50%),
-    linear-gradient(165deg, #09204A 0%, #05132C 55%, #030A18 100%);
+    radial-gradient(ellipse 85% 45% at 50% -8%, rgba(29, 99, 220, 0.24) 0%, transparent 70%),
+    linear-gradient(180deg, #071225 0%, #060E1C 55%, #040914 100%);
   color: var(--text-main);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
-  line-height: 1.5;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
+
 .bn { font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif; }
 .hidden { display: none !important; }
-.wrap { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 16px; }
+.wrap { max-width: 1100px; width: 100%; margin: 0 auto; padding: 0 16px; }
 
-/* Animated 3D Logo Intro Splash Screen */
+/* Remove distracting heavy floating background blobs */
+.orb { display: none !important; }
+
+/* Calm, Fast Institutional Intro Splash */
 #hb-splash {
   position: fixed; inset: 0; z-index: 120;
-  background: radial-gradient(circle at center, #0C2A60 0%, #05132C 68%, #020814 100%);
+  background: radial-gradient(circle at 50% 42%, #0D2144 0%, #060E1C 68%, #040914 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 24px; text-align: center;
-  transition: opacity 0.65s ease, transform 0.65s ease, visibility 0.65s ease;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
-#hb-splash.done { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
+#hb-splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
 .splash-emblem {
-  position: relative; width: 132px; height: 132px; border-radius: 50%;
-  background: #FFFFFF; padding: 10px;
+  position: relative; width: 112px; height: 112px; border-radius: 50%;
+  background: #FFFFFF; padding: 9px;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 4px rgba(0, 56, 140, 0.45), 0 0 45px rgba(109, 212, 0, 0.45), 0 22px 50px rgba(0,0,0,0.65);
-  animation: emblemFloat 1.8s ease-in-out infinite alternate;
+  box-shadow: 0 0 0 10px rgba(29, 99, 220, 0.14), 0 0 0 22px rgba(29, 99, 220, 0.06), 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 .splash-emblem::before {
-  content: ""; position: absolute; inset: -7px; border-radius: 50%;
-  border: 3px solid transparent;
-  border-top-color: var(--green-bright);
-  border-right-color: var(--royal-bright);
-  border-bottom-color: var(--red-accent);
-  animation: orbitSpin 2s linear infinite;
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--royal-bright);
+  border-right-color: var(--emerald);
+  animation: orbitSpin 1.8s linear infinite;
 }
 .splash-emblem img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
 @keyframes orbitSpin { to { transform: rotate(360deg); } }
-@keyframes emblemFloat { from { transform: translateY(0) scale(0.97); } to { transform: translateY(-7px) scale(1.03); } }
 
-/* Ambient Floating 3D Spheres */
-.orb {
-  position: fixed; border-radius: 50%; filter: blur(80px);
-  opacity: 0.24; pointer-events: none; z-index: 0;
-  animation: orbDrift 14s ease-in-out infinite alternate;
-}
-@keyframes orbDrift { to { transform: translate(34px, -28px) scale(1.12); } }
-
-/* Sticky Glass Header & Scrolling Notice Ticker */
+/* Sticky Glass Header & Restrained Notice Ticker */
 .site-header {
   position: sticky; top: 0; z-index: 40;
-  background: rgba(4, 16, 38, 0.86);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(109, 212, 0, 0.22);
+  background: rgba(6, 14, 28, 0.88);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .nav-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 16px; }
-.brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+.brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text-main); }
 .brand-logo {
-  width: 42px; height: 42px; border-radius: 12px; background: #fff; padding: 3px;
-  border: 2px solid var(--green); object-fit: contain; flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(0, 56, 140, 0.45);
+  width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; padding: 3px;
+  border: 1.5px solid rgba(29, 99, 220, 0.65); object-fit: contain; flex-shrink: 0;
 }
-.brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.3px; line-height: 1.15; }
-.brand-title span { color: var(--green-bright); }
+.brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.25px; line-height: 1.15; color: #FFFFFF; }
+.brand-title span { color: var(--emerald-soft); }
 .brand-sub { font-size: 10.5px; color: var(--text-muted); }
-.nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nav-links { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 
 .ticker-bar {
-  background: linear-gradient(90deg, rgba(0, 56, 140, 0.92), rgba(5, 22, 54, 0.96));
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(11, 23, 44, 0.96);
+  border-top: 1px solid var(--border-subtle);
 }
-.ticker-inner { display: flex; align-items: center; gap: 10px; padding: 7px 16px; font-size: 12.5px; }
+.ticker-inner { display: flex; align-items: center; gap: 10px; padding: 6px 16px; font-size: 12.5px; }
 .ticker-pill {
-  background: var(--red-accent); color: #fff; font-weight: 700; font-size: 10.5px;
-  padding: 2px 9px; border-radius: 99px; flex-shrink: 0; letter-spacing: 0.4px;
+  background: rgba(224, 180, 76, 0.14); color: var(--gold);
+  border: 1px solid rgba(224, 180, 76, 0.35);
+  font-weight: 700; font-size: 10.5px; padding: 2px 9px;
+  border-radius: 99px; flex-shrink: 0; letter-spacing: 0.3px;
 }
 .ticker-viewport { overflow: hidden; flex: 1; min-width: 0; }
 .ticker-track {
   display: inline-block; white-space: nowrap; padding-left: 100%;
-  color: #F1F5F9; background: none; border: none; cursor: pointer;
+  color: #E2E8F0; background: none; border: none; cursor: pointer;
   font-size: 12.5px; font-weight: 500; will-change: transform;
   animation: marqueeRTL linear infinite;
 }
-.ticker-viewport:hover .ticker-track { animation-play-state: paused; color: var(--green-bright); }
+.ticker-viewport:hover .ticker-track { animation-play-state: paused; color: var(--emerald-soft); }
 @keyframes marqueeRTL { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
 
-/* 3D Glass Cards & Buttons */
+/* Clean Elevated Dark Surfaces (Zero Neon Clutter) */
 .card-3d {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.10) 0%, rgba(7, 27, 62, 0.56) 100%);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top: 1px solid rgba(109, 212, 0, 0.42);
-  border-radius: 20px; padding: 22px;
-  box-shadow: 0 22px 48px rgba(2, 8, 22, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px; padding: 20px;
+  box-shadow: 0 12px 32px rgba(2, 6, 18, 0.42);
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 .card-lift:hover {
-  transform: translateY(-7px) perspective(900px) rotateX(2deg);
-  border-color: rgba(109, 212, 0, 0.72);
-  box-shadow: 0 30px 62px rgba(2, 8, 22, 0.72), 0 0 28px rgba(79, 163, 0, 0.22);
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
 }
 
+/* Balanced Institutional Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 700;
-  border: none; cursor: pointer; text-decoration: none; transition: 0.22s ease;
+  padding: 9px 15px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+  border: 1px solid transparent; cursor: pointer; text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
 }
-.btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.07); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-green { background: linear-gradient(135deg, #65C410 0%, #4FA300 100%); color: #FFFFFF; box-shadow: 0 10px 24px rgba(79, 163, 0, 0.32); }
-.btn-royal { background: linear-gradient(135deg, #1456C2 0%, #00388C 100%); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 10px 24px rgba(0, 56, 140, 0.38); }
-.btn-ghost { background: rgba(255, 255, 255, 0.06); color: #F8FAFC; border: 1px solid rgba(255, 255, 255, 0.22); }
-.btn-ghost:hover { border-color: var(--green-bright); }
-.btn-danger { background: linear-gradient(135deg, #E10600, #B00500); color: #FFFFFF; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-green { background: linear-gradient(135deg, #19AD68 0%, #138750 100%); color: #FFFFFF; }
+.btn-royal { background: linear-gradient(135deg, #226CE8 0%, #154BB0 100%); color: #FFFFFF; }
+.btn-ghost { background: rgba(255, 255, 255, 0.04); color: #E2E8F0; border-color: var(--border-subtle); }
+.btn-ghost:hover { border-color: rgba(148, 163, 184, 0.42); background: rgba(255, 255, 255, 0.07); }
+.btn-danger { background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%); color: #FFFFFF; }
 
 /* Inputs & Layouts */
 .inp {
-  width: 100%; background: rgba(3, 12, 28, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.34); color: #fff;
-  border-radius: 12px; padding: 10px 13px; font-size: 13.5px; outline: none; transition: 0.2s;
+  width: 100%; background: #071224;
+  border: 1px solid rgba(148, 163, 184, 0.24); color: var(--text-main);
+  border-radius: 10px; padding: 10px 13px; font-size: 13.5px; outline: none; transition: 0.18s;
 }
-.inp:focus { border-color: var(--green-bright); box-shadow: 0 0 0 3px rgba(109, 212, 0, 0.16); }
-select.inp option { background: #071B3E; color: #fff; }
+.inp::placeholder { color: #64748B; }
+.inp:focus { border-color: var(--royal-bright); box-shadow: 0 0 0 3px rgba(29, 99, 220, 0.18); }
+select.inp option { background: #0D1B30; color: #F1F5F9; }
+
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 
+/* Refined Badges */
 .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid; }
-.badge-green { background: rgba(79, 163, 0, 0.2); color: #A6F456; border-color: rgba(109, 212, 0, 0.45); }
-.badge-blue { background: rgba(20, 86, 194, 0.24); color: #93C5FD; border-color: rgba(96, 165, 250, 0.45); }
-.badge-red { background: rgba(225, 6, 0, 0.2); color: #FCA5A5; border-color: rgba(248, 113, 113, 0.45); }
-.badge-gold { background: rgba(226, 185, 59, 0.2); color: #FDE68A; border-color: rgba(226, 185, 59, 0.45); }
+.badge-green { background: rgba(21, 154, 92, 0.16); color: #6EE7B7; border-color: rgba(52, 211, 153, 0.35); }
+.badge-blue { background: rgba(29, 99, 220, 0.18); color: #93C5FD; border-color: rgba(96, 165, 250, 0.35); }
+.badge-red { background: rgba(220, 38, 38, 0.16); color: #FCA5A5; border-color: rgba(248, 113, 113, 0.35); }
+.badge-gold { background: rgba(224, 180, 76, 0.16); color: #FDE68A; border-color: rgba(224, 180, 76, 0.38); }
 
 /* Modals & Toast */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 90;
-  background: rgba(2, 8, 22, 0.82); backdrop-filter: blur(6px);
+  background: rgba(3, 8, 18, 0.84); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
 }
 .toast-box {
   position: fixed; top: 16px; right: 16px; z-index: 110; max-width: 340px;
-  padding: 12px 16px; border-radius: 14px; font-size: 13px; font-weight: 600;
-  border: 1px solid var(--green-bright); background: #071B3E; color: #fff;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  padding: 11px 15px; border-radius: 12px; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--border-strong); background: #0D1B30; color: #F8FAFC;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
 }
 
-/* 3D Flip Digital ID Card (Shared by Member Portal) */
+/* Printable White-Paper Card Shell (Kept Crisp White for Printing/PDF) */
 .card-3d-stage { perspective: 1400px; width: 344px; height: 560px; margin: 0 auto; cursor: pointer; }
 .card-3d-flipper {
   position: relative; width: 100%; height: 100%;
-  transform-style: preserve-3d; transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-  border-radius: 22px; box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+  transform-style: preserve-3d; transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 20px; box-shadow: 0 22px 52px rgba(0, 0, 0, 0.55);
 }
 .card-3d-flipper.flipped { transform: rotateY(180deg); }
-.card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; overflow: hidden; }
+.card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 20px; overflow: hidden; }
 .card-face-back { transform: rotateY(180deg); }
 .id-card-shell {
-  width: 344px; height: 560px; background: #FFFFFF; color: #041026;
-  border: 2.5px solid #00388C; border-radius: 22px; overflow: hidden;
+  width: 344px; height: 560px; background: #FFFFFF; color: #061838;
+  border: 2px solid #00388C; border-radius: 20px; overflow: hidden;
   display: flex; flex-direction: column; position: relative;
 }
 
-/* Footer */
+/* Clean Footer */
 .site-footer {
   position: relative; z-index: 10; margin-top: auto;
-  background: rgba(3, 10, 24, 0.94); border-top: 1px solid rgba(109, 212, 0, 0.18);
-  padding: 20px 16px; text-align: center; font-size: 12px; color: #94A3B8;
+  background: #040A16; border-top: 1px solid var(--border-subtle);
+  padding: 20px 16px; text-align: center; font-size: 12px; color: var(--text-muted);
 }
 .admin-foot-link {
   display: inline-block; margin-top: 8px; font-size: 10.5px; color: #64748B;
-  text-decoration: none; letter-spacing: 0.8px; text-transform: uppercase;
+  text-decoration: none; letter-spacing: 0.7px; text-transform: uppercase;
 }
-.admin-foot-link:hover { color: var(--green-bright); }
+.admin-foot-link:hover { color: var(--emerald-soft); }
 
 @media (max-width: 640px) {
   .brand-sub { display: none; }
   .nav-row { padding: 10px 12px; }
-  .card-3d { padding: 16px; }
+  .card-3d { padding: 15px; }
 }
