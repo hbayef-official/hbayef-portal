@@ -1,8 +1,9 @@
-/* HBAYEF Shared Core — Supabase, Persistent Member Session, Logos, Notice Ticker & Helpers */
+/* HBAYEF Shared Core v40 — Fast Cached Logos, Safe Notice Ticker & Clean Ordered Boot */
 const HB_CONFIG = {
   supabaseUrl: 'https://ueztxfsftbrrntbwnoph.supabase.co',
   supabaseKey: 'sb_publishable_id-XUQGYLhboNkyMOlV2dA_4lyEOLkU',
-  sessionKey: 'hbayef_member_session_v2'
+  sessionKey: 'hbayef_member_session_v2',
+  orgCacheKey: 'hb_org_cache_v40'
 };
 
 const sb = window.supabase.createClient(HB_CONFIG.supabaseUrl, HB_CONFIG.supabaseKey);
@@ -32,6 +33,24 @@ const BD_DIVISIONS = {
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 let HB_NOTICES = [];
 let HB_ORG_MAP = {};
+
+// Instant logo cache hydration (prevents fallback icon flash on reload)
+try {
+  const cachedOrgs = JSON.parse(localStorage.getItem(HB_CONFIG.orgCacheKey) || 'null');
+  if (cachedOrgs && typeof cachedOrgs === 'object') HB_ORG_MAP = cachedOrgs;
+} catch (_) {}
+window.HB_ORG_MAP = HB_ORG_MAP;
+
+function hbApplyLogos() {
+  const mainLogo = HB_ORG_MAP['HBAYEF']?.logo_url;
+  if (!mainLogo) return;
+  document.querySelectorAll('.hb-dynamic-logo').forEach(img => {
+    if (img.src !== mainLogo) img.src = mainLogo;
+    img.classList.remove('hidden');
+  });
+  const fb = $('splash-fallback');
+  if (fb) fb.classList.add('hidden');
+}
 
 function hbResolveOrgs(des, orgs) {
   const mp = {};
@@ -70,7 +89,6 @@ function hbStatusBadge(status) {
   return m[status] || 'badge-blue';
 }
 
-/* Persistent Member Session (Email OR Member ID Code + Password) */
 function getSavedMemberCreds() {
   try { return JSON.parse(localStorage.getItem(HB_CONFIG.sessionKey) || 'null'); }
   catch (_) { return null; }
@@ -91,7 +109,6 @@ async function hbMemberLogin(identifier, password) {
   const { data, error } = await sb.rpc('member_login', { p_member_code: code, p_password: password });
   if (error) throw error;
   if (!data?.success) return { success: false, error: data?.error || 'লগইন তথ্য সঠিক নয়।' };
-
   const { data: panels } = await sb.rpc('get_member_assigned_panels', { p_member_id: data.member.id });
   data.assigned_panels = panels || [];
   saveMemberCreds(identifier.trim(), password);
@@ -108,18 +125,17 @@ async function hbLogActivity(actorName, actorCode, actorRole, panelId, actionTyp
   } catch (_) {}
 }
 
-/* Shared Logo & Medium-Speed Right-to-Left Scrolling Notice Ticker */
 function hbRenderTicker(notices) {
-  HB_NOTICES = notices || [];
+  HB_NOTICES = Array.isArray(notices) ? notices : [];
+  window.HB_NOTICES = HB_NOTICES;
   const bar = $('hb-ticker-bar'), track = $('hb-ticker-track');
   if (!bar || !track) return;
   if (!HB_NOTICES.length) { bar.classList.add('hidden'); return; }
-  const text = HB_NOTICES
-    .map((n, i) => `【${i + 1}. ${n.title}】 ${n.content.replace(/\s+/g, ' ').trim()}`)
+  const text = HB_NOTICES.slice(0, 8)
+    .map((n, i) => `📌 ${i + 1}. ${(n.title || 'অফিশিয়াল নোটিশ').trim()}`)
     .join('     ✦     ');
   track.textContent = text;
-  const sec = Math.min(46, Math.max(16, Math.round(text.length / 7.5)));
-  track.style.animationDuration = `${sec}s`;
+  track.style.animationDuration = `${Math.min(36, Math.max(15, Math.round(text.length * 0.22)))}s`;
   bar.classList.remove('hidden');
 }
 
@@ -131,30 +147,32 @@ function hbOpenNoticeModal(index = -1) {
     mod.id = 'hb-notice-modal';
     mod.className = 'modal-backdrop hidden';
     mod.onclick = e => { if (e.target === mod) mod.classList.add('hidden'); };
-    mod.innerHTML = `<div class="card-3d" style="max-width:540px;width:100%;background:#071B3E">
+    mod.innerHTML = `<div class="card-3d" style="max-width:540px;width:100%;background:#FFFFFF;color:#061838">
       <div class="row-between" style="margin-bottom:8px">
-        <h3 id="hbn-title" class="bn" style="color:#6DD400;font-size:18px;font-weight:800"></h3>
-        <button onclick="$('hb-notice-modal').classList.add('hidden')" class="btn btn-ghost" style="padding:4px 10px">✕</button>
+        <h3 id="hbn-title" class="bn" style="color:#006A4E;font-size:17px;font-weight:800"></h3>
+        <button onclick="$('hb-notice-modal').classList.add('hidden')" class="btn btn-danger" style="padding:4px 10px">✕</button>
       </div>
-      <div id="hbn-date" style="font-size:11px;color:#94A3B8;margin-bottom:12px"></div>
-      <div id="hbn-body" class="bn" style="font-size:14px;color:#F1F5F9;white-space:pre-line;max-height:60vh;overflow-y:auto"></div>
-      <div style="text-align:right;margin-top:16px"><button onclick="$('hb-notice-modal').classList.add('hidden')" class="btn btn-green bn">বন্ধ করুন</button></div>
+      <div id="hbn-date" style="font-size:11px;color:#475569;margin-bottom:10px"></div>
+      <div id="hbn-body" class="bn" style="font-size:13.5px;color:#0F172A;white-space:pre-line;max-height:66vh;overflow-y:auto"></div>
+      <div style="text-align:right;margin-top:14px"><button onclick="$('hb-notice-modal').classList.add('hidden')" class="btn btn-green bn">বন্ধ করুন</button></div>
     </div>`;
     document.body.appendChild(mod);
   }
-  const n = index >= 0 ? HB_NOTICES[index] : HB_NOTICES[0];
-  $('hbn-title').textContent = (index < 0 && HB_NOTICES.length > 1) ? 'সকল অফিশিয়াল নোটিশ (All Notices)' : n.title;
-  $('hbn-date').textContent = new Date(n.created_at).toLocaleString();
-  $('hbn-body').textContent = (index < 0 && HB_NOTICES.length > 1)
-    ? HB_NOTICES.map((x, i) => `${i + 1}. ${x.title}\n${x.content}`).join('\n\n────────────────────\n\n')
-    : n.content;
+  const items = (index >= 0 && HB_NOTICES[index]) ? [HB_NOTICES[index]] : HB_NOTICES;
+  $('hbn-title').textContent = (index < 0 && HB_NOTICES.length > 1) ? 'সকল অফিশিয়াল নোটিশ' : (items[0].title || 'অফিশিয়াল নোটিশ');
+  $('hbn-date').textContent = items[0].created_at ? new Date(items[0].created_at).toLocaleString() : '';
+  $('hbn-body').innerHTML = items.map(n => `<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #E2E8F0">
+    <div style="font-weight:800;color:#006A4E;margin-bottom:5px">${esc(n.title || '')}</div>
+    ${n.image_url ? `<a href="${esc(n.image_url)}" target="_blank"><img src="${esc(n.image_url)}" style="width:100%;max-height:68vh;object-fit:contain;border-radius:10px;border:1px solid #CBD5E1;margin-bottom:8px;display:block"></a>` : ''}
+    ${n.content ? `<div style="white-space:pre-line;line-height:1.6">${esc(n.content)}</div>` : ''}
+  </div>`).join('');
   mod.classList.remove('hidden');
 }
 
 async function hbBootCommon() {
   const yr = $('hb-year');
   if (yr) yr.textContent = new Date().getFullYear();
-
+  hbApplyLogos();
   const saved = getSavedMemberCreds();
   const navMemberBtn = $('nav-member-btn');
   if (navMemberBtn && saved) navMemberBtn.textContent = '🪪 My Dashboard';
@@ -164,27 +182,34 @@ async function hbBootCommon() {
       sb.from('organization_settings').select('*'),
       sb.from('notices').select('*').order('created_at', { ascending: false })
     ]);
-    HB_ORG_MAP = {};
-    (oRes.data || []).forEach(o => { HB_ORG_MAP[o.org_key] = o; });
-    const mainLogo = HB_ORG_MAP['HBAYEF']?.logo_url;
-    if (mainLogo) {
-      document.querySelectorAll('.hb-dynamic-logo').forEach(img => {
-        img.src = mainLogo;
-        img.classList.remove('hidden');
-      });
-      const fb = $('splash-fallback');
-      if (fb) fb.classList.add('hidden');
+    const fresh = {};
+    (oRes.data || []).forEach(o => { fresh[o.org_key] = o; });
+    if (Object.keys(fresh).length) {
+      HB_ORG_MAP = fresh;
+      window.HB_ORG_MAP = fresh;
+      try { localStorage.setItem(HB_CONFIG.orgCacheKey, JSON.stringify(fresh)); } catch (_) {}
+      hbApplyLogos();
     }
     hbRenderTicker(nRes.data || []);
   } catch (_) {}
 }
-/* Auto-Inject PWA Manifest & Live Notification Engine */
+
+/* Manifest + Sequential Safe Loader (Only for admin/election/verify — NO duplicate hb-quiz.js!) */
 (function () {
   if (!document.querySelector('link[rel="manifest"]')) {
     const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.appendChild(l);
   }
-  const s = document.createElement('script'); s.src = 'hb-pwa.js?v=20'; document.head.appendChild(s);
-(function(){var s=document.createElement('script');s.src='hb-tv.js?v=22';document.head.appendChild(s);})();
-(function(){var s=document.createElement('script');s.src='hb-quiz.js?v=24';document.head.appendChild(s);})();
-(function(){var s=document.createElement('script');s.src='hb-festival-fix.js?v=1';document.head.appendChild(s);})();
+  if (window.__HB_EXPLICIT_SCRIPTS) return;
+  const queue = ['hb-pwa.js?v=40', 'hb-tv.js?v=40', 'hb-festival-fix.js?v=40'];
+  let idx = 0;
+  function loadNext() {
+    if (idx >= queue.length) return;
+    const src = queue[idx++];
+    const base = src.split('?')[0];
+    if (document.querySelector(`script[src*="${base}"]`)) return loadNext();
+    const s = document.createElement('script');
+    s.src = src; s.onload = loadNext; s.onerror = loadNext;
+    document.head.appendChild(s);
+  }
+  loadNext();
 })();
