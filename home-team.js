@@ -168,6 +168,7 @@
       `<div class="hg-tv-shade"></div>
        <img class="hg-tv-wm hb-dynamic-logo" src="${_e(H.unitLogo(_st.unit))}" alt="HBAYEF" onerror="this.src='./icon.svg'">
        <div class="hg-tv-pill">${_e(badge)}</div>`;
+        const wm = hero.querySelector('.hg-tv-wm'); if (wm && window.hbStripWhiteBg) window.hbStripWhiteBg(wm.src, 228).then(u => { if (u) wm.src = u; });
     if (_st.tvTimer) clearInterval(_st.tvTimer);
     _st.tvIdx = 0;
     if (imgs.length > 1) {
