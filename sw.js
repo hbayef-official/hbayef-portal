@@ -1,5 +1,5 @@
 /* HBAYEF Foundation OS — Network-First Cache Engine (sw.js v50) */
-const CACHE_NAME = 'hbayef-os-v59';
+const CACHE_NAME = 'hbayef-os-v60';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(
