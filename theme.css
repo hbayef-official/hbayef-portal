@@ -261,3 +261,4 @@ html body main :not(.btn):not(.badge):not(.hg-bar):not(.hg-bar *):not(.hg-cd-car
   .nav-row { padding: 10px 12px; }
   html body .card-3d { padding: 14px !important; }
 }
+#hb-splash { display: none !important; visibility: hidden !important; pointer-events: none !important; }
