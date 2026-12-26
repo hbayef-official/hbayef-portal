@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLDP Exam, Quiz &amp; Document Studio — HBAYEF OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="theme.css?v=63" />
+  <style id="ea-page-style">@page { size: A4 portrait; margin: 5mm; }</style>
+  <style>
+    .ea-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+    .ea-tbl th{background:#061838;color:#FFF;padding:9px 8px;text-align:left;white-space:nowrap}
+    .ea-tbl td{padding:8px;border-bottom:1px solid #D5E0EC;color:#0F172A;vertical-align:middle}
+    .ea-box{padding:13px;border-radius:12px;background:#F8FAFC;border:1px solid #D5E0EC}
+    .ea-prev-wrap{overflow-x:auto;padding:14px;background:#DCE4EE;border-radius:14px;border:1px solid #CBD5E1;text-align:center}
+    .ea-prev-inner{display:inline-flex;flex-direction:column;gap:18px;text-align:left}
+    .ea-a4-page{box-shadow:0 10px 30px rgba(6,24,56,.2);background:#FFFFFF}
+    .ea-sig-img{height:42px;max-width:128px;object-fit:contain;display:block;margin:0 auto 4px}
+    .bd-info{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px}
+    .bd-info td{padding:7px 10px;border:1px solid #CBD5E1}
+    .bd-info td.lbl{background:#F1F5F9;font-weight:700;color:#334155;width:16%}
+    .bd-info td.val{background:#FFFFFF;font-weight:700;color:#061838;width:34%}
+    .bd-marks{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px}
+    .bd-marks th{background:#E2E8F0;color:#061838;padding:8px 9px;border:1px solid #CBD5E1;font-weight:800;text-align:left}
+    .bd-marks td{padding:7.5px 9px;border:1px solid #CBD5E1;color:#0F172A}
+    .bd-marks tbody tr:nth-child(even){background:#F8FAFC}
+    @media print {
+      body * { visibility: hidden !important; }
+      #ea-print-host, #ea-print-host * { visibility: visible !important; }
+      .no-print { display: none !important; }
+      .ea-prev-wrap { padding: 0 !important; background: none !important; border: none !important; overflow: visible !important; }
+      #ea-print-host { position: absolute !important; left: 0 !important; top: 0 !important; gap: 0 !important; }
+      .ea-a4-page { box-shadow: none !important; margin: 0 !important; page-break-after: always; break-after: page; }
+      .ea-a4-page:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header no-print">
+    <div class="wrap nav-row">
+      <a href="admin.html" class="brand-link">
+        <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
+        <div>
+          <div class="brand-title">HBAYEF <span>EXAM &amp; STUDIO</span></div>
+          <div class="brand-sub">BLDP Exams • Quiz Bank • 7 Committees • Marksheets, Certificates &amp; Letters</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="admin.html" class="btn btn-ghost bn">← মূল অ্যাডমিন</a>
+        <a href="index.html" class="btn btn-ghost">Home</a>
+        <button id="ea-logout-btn" onclick="eaLogout()" class="btn btn-danger hidden">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap stack" style="position:relative;z-index:10;flex:1;padding-top:20px;padding-bottom:46px">
+    <div id="ea-load" class="card-3d no-print" style="max-width:430px;width:100%;margin:30px auto;text-align:center">
+      <div class="bn" style="font-size:14px;color:#006A4E;font-weight:700">অ্যাডমিন সেশন যাচাই হচ্ছে...</div>
+    </div>
+
+    <section id="ea-login" class="card-3d stack hidden no-print" style="max-width:430px;width:100%;margin:24px auto">
+      <div>
+        <span class="badge badge-red">Master Admin Only</span>
+        <h1 style="font-size:22px;font-weight:800;margin-top:8px">Exam &amp; Studio Login</h1>
+        <p class="bn" style="font-size:12.5px;color:#475569;margin-top:4px">মূল অ্যাডমিনের ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+      </div>
+      <form id="ea-login-form" class="stack">
+        <input id="ea-email" type="email" required placeholder="Admin Email *" class="inp" />
+        <input id="ea-pass" type="password" required placeholder="Admin Password *" class="inp" />
+        <button id="ea-lbtn" type="submit" class="btn btn-green">Unlock Studio</button>
+      </form>
+    </section>
+
+    <section id="ea-app" class="stack hidden">
+      <div class="card-3d stack no-print" style="padding:15px 17px">
+        <div class="row-between">
+          <div>
+            <h1 class="bn" style="font-size:19.5px;font-weight:800;color:#061838">🎓 BLDP পরীক্ষা, কুইজ, কমিটি ও ডকুমেন্ট স্টুডিও</h1>
+            <div class="bn" style="font-size:12px;color:#475569">১২ বিষয় • ১০ মিনিট/২০ MCQ • ২-স্ট্রাইক • বোর্ড মার্কশিট • ৪ সংস্থার সার্টিফিকেট • আধুনিক লেটার</div>
+          </div>
+          <button onclick="eaLoadAll()" class="btn btn-ghost bn" style="padding:7px 12px;font-size:12px">↻ রিফ্রেশ</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;padding-top:8px;border-top:1px solid #D5E0EC">
+          <button id="et-ex" onclick="eaSwTab('ex')" class="btn btn-green bn">🎓 মাসিক পরীক্ষা (BLDP)</button>
+          <button id="et-qz" onclick="eaSwTab('qz')" class="btn btn-royal bn">🧠 দৈনিক কুইজ ব্যাংক</button>
+          <button id="et-cm" onclick="eaSwTab('cm')" class="btn btn-royal bn">🏛️ ৭ কমিটি (বার্তা ও ডোনেশন)</button>
+          <button id="et-sg" onclick="eaSwTab('sg')" class="btn btn-royal bn">✍️ স্বাক্ষর ও BLDP লোগো</button>
+          <button id="et-st" onclick="eaSwTab('st')" class="btn btn-royal bn">📜 মার্কশিট, সার্টিফিকেট ও লেটার</button>
+        </div>
+      </div>
+
+      <div id="ep-ex" class="stack no-print"></div>
+      <div id="ep-qz" class="stack hidden no-print"></div>
+      <div id="ep-cm" class="stack hidden no-print"></div>
+      <div id="ep-sg" class="stack hidden no-print"></div>
+      <div id="ep-st" class="stack hidden"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). Foundation OS.</div>
+  </footer>
+
+  <script src="core.js?v=63"></script>
+  <script src="exam-admin.js?v=63"></script>
+</body>
+</html>
