@@ -205,3 +205,62 @@ async function eapDelPost(id) {
   hbToast('মুছে ফেলা হয়েছে।', 'success');
   await eapLoadPosts(); eapRenderManager();
 }
+/* HBAYEF Admin — Per-Committee Logo Upload & Delete v69 */
+(function () {
+  const _origMgr = window.eapRenderManager;
+  if (typeof _origMgr !== 'function') return;
+  window.eapRenderManager = function () {
+    const r = _origMgr.apply(this, arguments);
+    eapRenderCommLogoBox();
+    return r;
+  };
+})();
+
+function eapRenderCommLogoBox() {
+  const parent = $('ep-cm'); if (!parent) return;
+  const ck = _EA.selComm || 'education';
+  const curLogo = (_EA.commSets || []).find(x => x.committee_key === '_LOGO_' + ck)?.donation_details || '';
+  let box = $('eap-comm-logo-card');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'eap-comm-logo-card';
+    box.className = 'card-3d stack';
+    const postsCard = $('eap-comm-posts-card');
+    if (postsCard) parent.insertBefore(box, postsCard);
+    else parent.appendChild(box);
+  }
+  box.innerHTML = `
+    <div class="row-between">
+      <div>
+        <h2 class="bn" style="font-size:16.5px;font-weight:800;color:#061838">🖼️ এই কমিটির নিজস্ব লোগো</h2>
+        <div class="bn" style="font-size:12px;color:#475569">আপলোড করলে কমিটির পেজের হেডারে এই লোগোটি দেখাবে (যেকোনো সময় আপডেট বা মুছে ফেলা যাবে)।</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${curLogo ? `<img src="${esc(curLogo)}" style="width:52px;height:52px;object-fit:contain;border-radius:10px;border:1px solid #CBD5E1;background:#FFF;padding:3px" /><button onclick="eapDelCommLogo('${ck}')" class="btn btn-danger bn" style="padding:5px 9px;font-size:11px">🗑️ মুছুন</button>` : '<span class="badge badge-gold bn">লোগো নেই</span>'}
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <input id="eap-clg-file" type="file" accept="image/*" class="inp" style="flex:1;min-width:200px" />
+      <button onclick="eapSaveCommLogo('${ck}')" class="btn btn-green bn">⬆️ কমিটির লোগো সেভ / আপডেট</button>
+    </div>`;
+}
+
+async function eapSaveCommLogo(ck) {
+  const f = $('eap-clg-file')?.files?.[0];
+  if (!f) return hbToast('আগে লোগোর ছবি সিলেক্ট করুন।', 'error');
+  const url = typeof eaImgToCleanPng === 'function' ? await eaImgToCleanPng(f, 260, false) : await eapCompressImg(f, 260);
+  const { error } = await sb.from('committee_settings').upsert({
+    committee_key: '_LOGO_' + ck, committee_name_bn: 'Committee Logo', committee_name_en: 'Committee Logo',
+    donation_enabled: false, donation_details: url, updated_at: new Date().toISOString()
+  });
+  if (error) return hbToast('সেভ ব্যর্থ: ' + error.message, 'error');
+  hbToast('কমিটির লোগো সেভ হয়েছে!', 'success');
+  await eaLoadAll();
+}
+
+async function eapDelCommLogo(ck) {
+  if (!confirm('এই কমিটির লোগোটি মুছে ফেলবেন?')) return;
+  await sb.from('committee_settings').delete().eq('committee_key', '_LOGO_' + ck);
+  hbToast('কমিটির লোগো মুছে ফেলা হয়েছে।', 'success');
+  await eaLoadAll();
+}
