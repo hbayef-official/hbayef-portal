@@ -301,3 +301,31 @@ function chRenderGallery() {
     </div>`).join('')}</div>` : '<div class="bn" style="text-align:center;font-size:13px;color:#64748B;padding:12px 0">এই বিভাগে এখনো কোনো কার্যক্রম যুক্ত হয়নি।</div>'}
   </div>`;
 }
+/* HBAYEF 7-Committee Custom Logo Display v69 */
+(function () {
+  const _origLoad = window.chLoadCommitteeData;
+  const _origHero = window.chRenderHero;
+  if (typeof _origLoad !== 'function' || typeof _origHero !== 'function') return;
+
+  window.chLoadCommitteeData = async function () {
+    const ck = _CH.key;
+    _CH.commLogo = '';
+    await Promise.allSettled([
+      _origLoad.apply(this, arguments),
+      sb.from('committee_settings').select('donation_details').eq('committee_key', '_LOGO_' + ck).maybeSingle()
+        .then(r => { if (_CH.key === ck) _CH.commLogo = r.data?.donation_details || ''; })
+    ]);
+    chRenderHero();
+  };
+
+  window.chRenderHero = function () {
+    _origHero.apply(this, arguments);
+    if (!_CH.commLogo) return;
+    const box = document.querySelector('#ch-hero .ch-hero > div > div:first-child');
+    if (box) {
+      box.style.background = '#FFFFFF';
+      box.style.padding = '4px';
+      box.innerHTML = `<img src="${_cEsc(_CH.commLogo)}" alt="Logo" style="width:100%;height:100%;object-fit:contain" />`;
+    }
+  };
+})();
