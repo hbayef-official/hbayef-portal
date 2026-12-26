@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>৭ কমিটি ও দৈনিক কুইজ — HBAYEF Foundation OS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="theme.css?v=69" />
+  <style>
+    .ch-pills{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+    .ch-pill{flex-shrink:0;padding:8px 13px;border-radius:999px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#061838;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+    .ch-pill.on{color:#FFFFFF;border-color:transparent;box-shadow:0 4px 12px rgba(6,24,56,.22)}
+    .ch-hero{border-radius:16px;padding:18px;color:#FFFFFF;position:relative;overflow:hidden}
+    .ch-msg-card{border-radius:16px;padding:18px 20px;color:#FFFFFF;position:relative;overflow:hidden;box-shadow:0 8px 22px rgba(6,24,56,.16)}
+    .ch-don-card{border-radius:14px;padding:16px;background:#FFFBEB;border:1.5px solid #D97706;color:#78350F}
+    .ch-ldr{background:#F8FAFC;border:1px solid #D5E0EC;border-radius:14px;padding:12px;text-align:center}
+    .ch-ldr img{width:92px;height:106px;border-radius:12px;object-fit:cover;object-position:top center;border:2px solid #00388C;background:#E2E8F0;margin:0 auto 8px;display:block}
+    .ch-act{background:#FFFFFF;border:1px solid #D5E0EC;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+    .ch-act img{width:100%;height:190px;object-fit:cover;background:#E2E8F0;display:block}
+    .ch-stat{padding:10px;border-radius:11px;background:#F8FAFC;border:1px solid #D5E0EC;text-align:center}
+    .ch-stat strong{display:block;font-size:17px;font-weight:800;color:#061838}
+    .ch-stat small{font-size:11px;color:#475569;font-weight:700}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a href="index.html" class="brand-link">
+        <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
+        <div>
+          <div class="brand-title">HBAYEF <span>৭ কমিটি হাব</span></div>
+          <div class="brand-sub">Hridoy Barua Akash Youth &amp; Education Foundation</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="btn btn-ghost bn">← হোম</a>
+        <a href="member.html" class="btn btn-green bn">মেম্বার পোর্টাল</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap stack" style="position:relative;z-index:10;flex:1;padding-top:18px;padding-bottom:44px">
+    <div id="ch-pills" class="ch-pills"></div>
+    <div id="ch-hero"></div>
+    <div id="ch-msg"></div>
+    <div id="ch-don"></div>
+    <div id="ch-quiz"></div>
+    <div id="ch-leaders"></div>
+    <div id="ch-gallery"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). All Rights Reserved.</div>
+  </footer>
+
+  <script src="core.js?v=69"></script>
+  <script src="committee-hub.js?v=69"></script>
+</body>
+</html>
