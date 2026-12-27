@@ -697,37 +697,68 @@
     if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+    function applyHomeSnap(snap) {
+    if (!snap) return;
+    _st.team = snap.team || [];
+    _st.mems = snap.mems || [];
+    _st.memPhotos = {};
+    _st.mems.forEach(m => {
+      if (m.photo_url) {
+        _st.memPhotos[String(m.id)] = m.photo_url;
+        if (m.full_name_en) _st.memPhotos[m.full_name_en.trim().toLowerCase()] = m.photo_url;
+        if (m.full_name_bn) _st.memPhotos[m.full_name_bn.trim()] = m.photo_url;
+      }
+    });
+    _st.countdowns = snap.countdowns || [];
+    _st.quiz = snap.quiz || null;
+    if (_st.quiz?.date) {
+      try { const sv = JSON.parse(localStorage.getItem('hb_hq_done_' + _st.quiz.date) || 'null'); if (sv) _st.qDone = sv; } catch (_) {}
+    }
+    _st.bestMonth = snap.bestMonth || null;
+    _st.bestYear = snap.bestYear || null;
+  }
+
   async function bootHome() {
     if (typeof sb === 'undefined') return;
+    const initUnit = location.hash.startsWith('#unit=') ? decodeURIComponent(location.hash.slice(6)) : 'HBAYEF';
+
+    // ১. আগে ফোনের ক্যাশ থেকে ০ সেকেন্ডে দেখিয়ে দাও
+    try {
+      const cached = JSON.parse(localStorage.getItem('hb_home_snap_v1') || 'null');
+      if (cached) { applyHomeSnap(cached); H.renderDirectory(); window.hgSelectUnit(initUnit, false); }
+    } catch (_) {}
+
+    // ২. পেছনে চুপচাপ নতুন ডাটা এনে আপডেট করো
     const nowY = new Date().getFullYear(), runYr = nowY >= 2027 ? nowY : 2027, curMo = nowY >= 2027 ? (new Date().getMonth() + 1) : 1;
     const [tR, mR, cR, qR, lbM, lbY] = await Promise.allSettled([
-      sb.from('portal_team_showcase').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      sb.from('portal_team_showcase').select('id,page_key,member_id,display_name,display_name_bn,designation,photo_url,sort_order').eq('is_active', true).order('sort_order', { ascending: true }),
       sb.rpc('get_public_member_directory'),
       sb.from('portal_countdowns').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
       sb.rpc('get_daily_quiz_today'),
       sb.rpc('get_points_leaderboard', { p_year: runYr, p_month: curMo }),
       sb.rpc('get_points_leaderboard', { p_year: runYr, p_month: null })
     ]);
-    if (tR.status === 'fulfilled' && Array.isArray(tR.value.data)) _st.team = tR.value.data;
-    const memList = (mR.status === 'fulfilled' && Array.isArray(mR.value.data)) ? mR.value.data : [];
-    _st.mems = memList;
-    memList.forEach(m => { if (m.photo_url) { _st.memPhotos[String(m.id)] = m.photo_url; if (m.full_name_en) _st.memPhotos[m.full_name_en.trim().toLowerCase()] = m.photo_url; if (m.full_name_bn) _st.memPhotos[m.full_name_bn.trim()] = m.photo_url; } });
-    if (cR.status === 'fulfilled' && Array.isArray(cR.value.data)) _st.countdowns = cR.value.data;
-    if (qR.status === 'fulfilled' && qR.value.data) {
-      _st.quiz = qR.value.data;
-      try { const sv = JSON.parse(localStorage.getItem('hb_hq_done_' + _st.quiz.date) || 'null'); if (sv) _st.qDone = sv; } catch (_) {}
-    }
 
+    const mems = (mR.status === 'fulfilled' && Array.isArray(mR.value.data) ? mR.value.data : []).map(m => ({
+      id: m.id, full_name_en: m.full_name_en, full_name_bn: m.full_name_bn, dob: m.dob, status: m.status, photo_url: m.photo_url
+    }));
     const mRows = (lbM.status === 'fulfilled' && Array.isArray(lbM.value.data)) ? lbM.value.data : [];
     const yRows = (lbY.status === 'fulfilled' && Array.isArray(lbY.value.data)) ? lbY.value.data : [];
     const topM = mRows.find(r => Number(r.monthly_points || 0) > 0);
-    if (topM) { const p = Number(topM.monthly_points || 0); _st.bestMonth = { ...topM, pts: p, pct: Math.min(100, Math.round((p / 500) * 100)) }; }
     const topY = yRows.find(r => Number(r.yearly_points || r.total_points || 0) > 0);
-    if (topY) { const p = Number(topY.yearly_points || topY.total_points || 0); _st.bestYear = { ...topY, pts: p, pct: Math.min(100, Math.round((p / 6000) * 100)) }; }
 
+    const snap = {
+      team: tR.status === 'fulfilled' && Array.isArray(tR.value.data) ? tR.value.data : _st.team,
+      mems,
+      countdowns: cR.status === 'fulfilled' && Array.isArray(cR.value.data) ? cR.value.data : [],
+      quiz: qR.status === 'fulfilled' ? qR.value.data : null,
+      bestMonth: topM ? { ...topM, pts: Number(topM.monthly_points || 0), pct: Math.min(100, Math.round((Number(topM.monthly_points || 0) / 500) * 100)) } : null,
+      bestYear: topY ? { ...topY, pts: Number(topY.yearly_points || topY.total_points || 0), pct: Math.min(100, Math.round((Number(topY.yearly_points || topY.total_points || 0) / 6000) * 100)) } : null
+    };
+    applyHomeSnap(snap);
+    try { localStorage.setItem('hb_home_snap_v1', JSON.stringify(snap)); } catch (_) {}
     H.renderDirectory();
-    const initUnit = location.hash.startsWith('#unit=') ? decodeURIComponent(location.hash.slice(6)) : 'HBAYEF';
-    window.hgSelectUnit(initUnit, false);
+    window.hgSelectUnit(_st.unit || initUnit, false);
   }
 
   window.addEventListener('DOMContentLoaded', () => {
