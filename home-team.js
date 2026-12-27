@@ -253,8 +253,8 @@
           <div id="hv-res"></div>
         </section>
         <section id="hg-units-sec" class="hg-box"></section>
-        <section id="hg-lead-sec" class="hg-box"></section>
         <section id="hg-gal-sec" class="hg-box" style="display:none"></section>
+        <section id="hg-lead-sec" class="hg-box"></section>
       </div>
       <footer style="background:#061838;color:#E2E8F0;text-align:center;padding:16px 12px;border-top:4px solid #006A4E;font-size:12px">
         <b style="color:#FFF">Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF)</b><br>
@@ -591,38 +591,233 @@
       sb.rpc('get_public_member_directory'),
       sb.from('portal_countdowns').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
       sb.rpc('get_daily_quiz_today'),
-      sb.rpc('get_points_leaderboard', { p_year: runYr, p_month: curMo }),
-      sb.rpc('get_points_leaderboard', { p_year: runYr, p_month: null })
-    ]);
-    if (tR.status === 'fulfilled' && Array.isArray(tR.value.data)) _st.team = tR.value.data;
-    const memList = (mR.status === 'fulfilled' && Array.isArray(mR.value.data)) ? mR.value.data : [];
-    _st.mems = memList;
-    memList.forEach(m => { if (m.photo_url) { _st.memPhotos[String(m.id)] = m.photo_url; if (m.full_name_en) _st.memPhotos[m.full_name_en.trim().toLowerCase()] = m.photo_url; if (m.full_name_bn) _st.memPhotos[m.full_name_bn.trim()] = m.photo_url; } });
-    if (cR.status === 'fulfilled' && Array.isArray(cR.value.data)) _st.countdowns = cR.value.data;
-    if (qR.status === 'fulfilled' && qR.value.data) {
-      _st.quiz = qR.value.data;
-      try { const sv = JSON.parse(localStorage.getItem('hb_hq_done_' + _st.quiz.date) || 'null'); if (sv) _st.qDone = sv; } catch (_) {}
-    }
+/* HBAYEF Home — Committee Themed Card + Zero-Lag Download, Donation, Gallery & Bottom Leadership (Block 4 of 5) */
+(function () {
+  const H = window._HGH; if (!H) return;
+  const { _e, _bn, _dtBn, _st } = H;
 
-    const mRows = (lbM.status === 'fulfilled' && Array.isArray(lbM.value.data)) ? lbM.value.data : [];
-    const yRows = (lbY.status === 'fulfilled' && Array.isArray(lbY.value.data)) ? lbY.value.data : [];
-    const topM = mRows.find(r => Number(r.monthly_points || 0) > 0);
-    if (topM) { const p = Number(topM.monthly_points || 0); _st.bestMonth = { ...topM, pts: p, pct: Math.min(100, Math.round((p / 500) * 100)) }; }
-    const topY = yRows.find(r => Number(r.yearly_points || r.total_points || 0) > 0);
-    if (topY) { const p = Number(topY.yearly_points || topY.total_points || 0); _st.bestYear = { ...topY, pts: p, pct: Math.min(100, Math.round((p / 6000) * 100)) }; }
+  const photoOf = r => r.photo_url || (r.member_id && _st.memPhotos[String(r.member_id)]) || (r.display_name && _st.memPhotos[r.display_name.trim().toLowerCase()]) || (r.display_name_bn && _st.memPhotos[r.display_name_bn.trim()]) || '';
 
-    H.renderDirectory();
-    const initUnit = location.hash.startsWith('#unit=') ? decodeURIComponent(location.hash.slice(6)) : 'HBAYEF';
-    window.hgSelectUnit(initUnit, false);
+  const CARD_PAL = {
+    comm_edu: ['#061838', '#00388C', '#006A4E'],
+    comm_blood: ['#450A0A', '#991B1B', '#DC2626'],
+    comm_env: ['#022C22', '#065F46', '#059669'],
+    comm_winter: ['#0C2D48', '#0E7490', '#006A4E'],
+    comm_health: ['#082F49', '#0369A1', '#0D9488'],
+    comm_youth: ['#1E1B4B', '#3730A3', '#1D4ED8'],
+    comm_debate: ['#061838', '#004D40', '#B45309']
+  };
+
+  function renderMsgCardUI(u, bundle) {
+    const msgSec = $('hg-comm-msg-sec'); if (!msgSec) return;
+    const msg = bundle?.today_message;
+    const hasMsg = !!(msg && (msg.message || msg.title));
+    const dateStr = _dtBn(bundle?.date || new Date().toISOString().slice(0, 10));
+    const serialTag = hasMsg ? `✨ আজকের বার্তা • #${_bn(bundle.day_serial)}/${_bn(bundle.total_messages)}` : '✨ প্রতিদিনের বার্তা কার্ড';
+    const titleTxt = hasMsg ? (msg.title || '') : u.name;
+    const bodyTxt = hasMsg ? msg.message : `${u.slogan}\n(অ্যাডমিন প্যানেল থেকে বার্তা যুক্ত করলে প্রতিদিন রাত ১২টায় নতুন বার্তা অটো দেখাবে।)`;
+
+    _st.curCard = { unit: u, dateStr, serialTag, title: titleTxt, body: bodyTxt, hasMsg };
+    msgSec.style.display = 'block';
+    msgSec.innerHTML = `<div class="hg-msg-card" style="background:${u.grad};position:relative;overflow:hidden;box-shadow:0 8px 22px rgba(6,24,56,.18)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:11.5px;font-weight:800;color:#FEF08A;flex-wrap:wrap">
+        <span style="background:rgba(255,255,255,.15);padding:3px 10px;border-radius:99px">${serialTag}</span>
+        <span>📅 ${dateStr}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid rgba(255,255,255,.18)">
+        <img src="${_e(H.unitLogo(u.key))}" style="width:40px;height:40px;object-fit:contain;border-radius:9px;background:#FFF;padding:3px;flex-shrink:0" onerror="this.src='./icon.svg'">
+        <div style="min-width:0"><div style="font-size:13.5px;font-weight:900;color:#FFF;line-height:1.2">${_e(u.name)}</div><div style="font-size:10.5px;color:#D1FAE5;font-weight:700">HBAYEF Foundation OS</div></div>
+      </div>
+      ${titleTxt && hasMsg ? `<div style="font-size:16.5px;font-weight:900;color:#FEF08A;margin-bottom:6px;line-height:1.3">${_e(titleTxt)}</div>` : ''}
+      <div style="font-size:14.5px;color:#FFFFFF;line-height:1.75;white-space:pre-line;font-weight:600">${_e(bodyTxt)}</div>
+      <div style="margin-top:12px;padding-top:9px;border-top:1px solid rgba(255,255,255,.18);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="font-size:11px;color:#E2E8F0">Hridoy Barua Akash Youth &amp; Education Foundation</span>
+        <div style="display:flex;gap:6px">
+          <button onclick="window.hgCopyCardMsg()" style="background:rgba(255,255,255,.16);color:#FFF;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer">📋 কপি</button>
+          <button onclick="window.hgDownloadMsgCard()" style="background:#D4AF37;color:#061838;border:none;border-radius:8px;padding:5px 12px;font-size:11.5px;font-weight:900;cursor:pointer">⬇️ কার্ড ডাউনলোড</button>
+        </div>
+      </div>
+    </div>`;
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    H.injectCSS();
-    const p = location.pathname.toLowerCase();
-    if (!p.includes('verify') && !p.includes('election') && !p.includes('member') && !p.includes('admin')) {
-      H.buildShell(); H.renderBanner(); H.renderDirectory();
-      window.hgSelectUnit('HBAYEF', false);
-      bootHome();
+  window.hgCopyCardMsg = function () {
+    const c = _st.curCard; if (!c) return;
+    const txt = `${c.title && c.hasMsg ? c.title + '\n' : ''}${c.body}\n— ${c.unit.name}, HBAYEF`;
+    navigator.clipboard?.writeText(txt).then(() => hbToast('বার্তা কপি হয়েছে!', 'success')).catch(() => prompt('কপি করুন:', txt));
+  };
+
+  window.hgDownloadMsgCard = async function () {
+    const c = _st.curCard; if (!c) return;
+    const W = 1080, Hh = 1080, cv = document.createElement('canvas');
+    cv.width = W; cv.height = Hh;
+    const ctx = cv.getContext('2d');
+    const pal = CARD_PAL[c.unit.key] || ['#061838', '#00388C', '#006A4E'];
+
+    const g = ctx.createLinearGradient(0, 0, W, Hh);
+    g.addColorStop(0, pal[0]); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+
+    ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 10; ctx.strokeRect(34, 34, W - 68, Hh - 68);
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; ctx.strokeRect(50, 50, W - 100, Hh - 100);
+
+    try {
+      const im = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = H.unitLogo(c.unit.key); });
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(140, 145, 56, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(im, 98, 103, 84, 84);
+    } catch (_) {}
+
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#FEF08A'; ctx.font = 'bold 26px "Hind Siliguri", sans-serif';
+    ctx.fillText(c.serialTag, 220, 96);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 34px "Hind Siliguri", sans-serif';
+    ctx.fillText(c.unit.name, 220, 134, W - 290);
+    ctx.fillStyle = '#D1FAE5'; ctx.font = '600 22px "Hind Siliguri", sans-serif';
+    ctx.fillText('📅 ' + c.dateStr, 220, 178);
+
+    ctx.strokeStyle = 'rgba(212,175,55,.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(84, 232); ctx.lineTo(W - 84, 232); ctx.stroke();
+
+    const wrap = (text, maxW, font) => {
+      ctx.font = font; const lines = [];
+      String(text || '').split('\n').forEach(p => {
+        let cur = '';
+        p.split(/\s+/).forEach(w => {
+          const t = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+        });
+        if (cur) lines.push(cur);
+      });
+      return lines;
+    };
+
+    let y = 276;
+    if (c.title && c.hasMsg) {
+      const tLines = wrap(c.title, W - 180, 'bold 42px "Hind Siliguri", sans-serif');
+      ctx.fillStyle = '#FEF08A'; ctx.font = 'bold 42px "Hind Siliguri", sans-serif';
+      tLines.slice(0, 3).forEach(l => { ctx.fillText(l, 90, y); y += 54; });
+      y += 16;
     }
-  });
+
+    const sz = c.body.length > 260 ? 32 : (c.body.length > 140 ? 38 : 44);
+    const bLines = wrap(c.body, W - 180, `600 ${sz}px "Hind Siliguri", sans-serif`);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = `600 ${sz}px "Hind Siliguri", sans-serif`;
+    bLines.slice(0, 12).forEach(l => { ctx.fillText(l, 90, y); y += sz + 18; });
+
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.moveTo(84, Hh - 140); ctx.lineTo(W - 84, Hh - 140); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FEF08A'; ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('HRIDOY BARUA AKASH YOUTH & EDUCATION FOUNDATION (HBAYEF)', W / 2, Hh - 114);
+    ctx.fillStyle = '#CBD5E1'; ctx.font = '600 21px "Hind Siliguri", sans-serif';
+    ctx.fillText('hbayef-official.github.io/hbayef-portal', W / 2, Hh - 76);
+
+    const a = document.createElement('a');
+    a.download = `HBAYEF_${c.unit.dbKey || 'card'}_${new Date().toISOString().slice(0, 10)}.png`;
+    a.href = cv.toDataURL('image/png'); a.click();
+    hbToast('বার্তা কার্ড ডাউনলোড হয়েছে!', 'success');
+  };
+
+  H.loadCommitteeExtra = async function (u) {
+    const msgSec = $('hg-comm-msg-sec'), donSec = $('hg-comm-don-sec');
+    if (!u.dbKey) { msgSec.style.display = 'none'; donSec.style.display = 'none'; return; }
+    renderMsgCardUI(u, _st.commCache[u.dbKey]?.bundle || null);
+
+    if (!_st.commCache[u.dbKey]) {
+      const [bR, pR] = await Promise.allSettled([
+        sb.rpc('get_committee_today_bundle', { p_committee_key: u.dbKey }),
+        sb.from('committee_posts').select('*').eq('committee_key', u.dbKey).eq('is_active', true).order('event_date', { ascending: false }).limit(50)
+      ]);
+      _st.commCache[u.dbKey] = {
+        bundle: bR.status === 'fulfilled' ? bR.value.data : null,
+        posts: pR.status === 'fulfilled' ? (pR.value.data || []) : []
+      };
+    }
+    const { bundle } = _st.commCache[u.dbKey];
+    renderMsgCardUI(u, bundle);
+
+    const set = bundle?.settings;
+    if (set?.donation_enabled) {
+      donSec.style.display = 'block';
+      donSec.innerHTML = `<div class="hg-don-card">
+        <div style="font-size:15.5px;font-weight:900;color:#92400E">🤲 ${_e(set.donation_title || 'মানবিক সহায়তা ও অনুদান')}</div>
+        ${set.donation_details ? `<div style="font-size:12.5px;margin-top:5px;line-height:1.6;white-space:pre-line">${_e(set.donation_details)}</div>` : ''}
+        ${set.donation_number ? `<div style="margin-top:9px;padding:8px 11px;border-radius:9px;background:#FFF;border:1px solid #F59E0B;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:13px;color:#061838"><b>নম্বর:</b> <b style="font-family:monospace;color:#B45309">${_e(set.donation_number)}</b></span>
+          <button onclick="navigator.clipboard?.writeText('${_e(set.donation_number)}').then(()=>hbToast('নম্বর কপি হয়েছে!','success'))" style="background:#006A4E;color:#FFF;border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer">📋 কপি</button>
+        </div>` : ''}
+      </div>`;
+    } else donSec.style.display = 'none';
+
+    H.renderGallery();
+    H.renderLeadership();
+  };
+
+  H.renderLeadership = function () {
+    const sec = $('hg-lead-sec'); if (!sec) return;
+    const u = H.unitByKey(_st.unit), isMain = _st.unit === 'HBAYEF';
+    const extraLeaders = (u.dbKey && _st.commCache[u.dbKey]?.posts || [])
+      .filter(p => p.post_type === 'leader')
+      .map(p => ({ display_name: p.title, designation: p.subtitle, photo_url: p.image_url }));
+    const items = [...(_st.team || []).filter(r => r.page_key === u.leadKey), ...extraLeaders];
+    const advisors = isMain ? (_st.team || []).filter(r => r.page_key === 'home_advisors') : [];
+
+    if (!items.length && !advisors.length) {
+      sec.innerHTML = `<div class="hg-bar"><span>👥 নেতৃত্ব পরিচিতি</span></div><div style="text-align:center;color:#475569;font-size:12.5px;padding:10px">এই শাখার নেতৃত্বের তথ্য অ্যাডমিন প্যানেল থেকে যুক্ত করুন।</div>`;
+      return;
+    }
+    const card = (r, cls, top) => `<div class="${cls}">
+      <div class="hg-bar ${top ? 'navy' : ''}" style="margin-bottom:8px;font-size:${top ? '12.5px' : '11.5px'}"><span>${_e(r.designation || 'নেতৃত্ব')}</span></div>
+      <div class="hg-lead-frame">${photoOf(r) ? `<img src="${_e(photoOf(r))}" alt="${_e(r.display_name)}" loading="lazy">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;color:#00388C">${_e((r.display_name || 'H')[0])}</div>`}</div>
+      <div style="text-align:center;margin-top:9px">
+        <div style="font-size:${top ? '16.5px' : '14px'};font-weight:900;color:#061838">${_e(r.display_name_bn || r.display_name)}</div>
+        ${r.display_name_bn ? `<div style="font-size:12px;font-weight:800;color:#006A4E;margin-top:2px">${_e(r.display_name)}</div>` : ''}
+        <div style="font-size:11.5px;font-weight:700;color:#1E293B;margin-top:2px">${_e(r.designation || '')}</div>
+      </div>
+    </div>`;
+    sec.innerHTML = `<div class="hg-bar"><span>👥 ${isMain ? 'শীর্ষ নেতৃত্ব ও সুপ্রিম অথরিটি' : 'নেতৃত্ব পরিচিতি'}</span><span style="font-size:11px">${_bn(items.length)} জন</span></div>
+      <div class="hg-lead-stack">${items.map((r, i) => card(r, isMain ? (i === 0 ? 'hg-lead-founder' : 'hg-lead-one') : 'hg-lead-sub', i === 0)).join('')}</div>
+      ${advisors.length ? `<div class="hg-bar navy" style="margin-top:16px"><span>🎖️ উপদেষ্টা পরিষদ</span><span style="font-size:11px">${_bn(advisors.length)} জন</span></div><div class="hg-lead-stack">${advisors.map(r => card(r, 'hg-lead-one', false)).join('')}</div>` : ''}`;
+  };
+
+  window.hgSetGalCat = c => { _st.galCat = c; H.renderGallery(); };
+  window.hgOpenLightbox = (src, title, sub, dt) => {
+    const lb = $('hg-lb'); if (!lb) return;
+    lb.innerHTML = `<div style="max-width:540px;width:100%;background:#FFF;border-radius:14px;overflow:hidden;color:#061838"><img src="${_e(src)}" style="width:100%;max-height:66vh;object-fit:contain;background:#0F172A;display:block"><div style="padding:13px 15px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">${_e(title)}</b><button onclick="$('hg-lb').classList.remove('open')" style="background:#D91E36;color:#FFF;border:none;border-radius:6px;padding:4px 10px;font-weight:800;cursor:pointer">বন্ধ</button></div>${dt ? `<div style="font-size:12px;font-weight:800;color:#006A4E;margin-top:3px">📅 ${_dtBn(dt)}</div>` : ''}${sub ? `<div style="font-size:12.5px;color:#334155;margin-top:4px">${_e(sub)}</div>` : ''}</div></div>`;
+    lb.classList.add('open');
+  };
+
+  H.renderGallery = async function () {
+    const sec = $('hg-gal-sec'); if (!sec) return;
+    if (_st.unit === 'HBAYEF') { sec.style.display = 'none'; return; }
+    sec.style.display = 'block';
+    const u = H.unitByKey(_st.unit), isWinter = u.key === 'comm_winter';
+    if (_st.gallery === null) {
+      try { const { data } = await sb.from('portal_gallery').select('*').eq('is_active', true).order('event_date', { ascending: false }).limit(60); _st.gallery = data || []; }
+      catch (_) { _st.gallery = []; }
+    }
+    const extraActs = (u.dbKey && _st.commCache[u.dbKey]?.posts || [])
+      .filter(p => p.post_type === 'activity')
+      .map(p => ({ title: p.title, caption: p.details, image_url: p.image_url, event_date: p.event_date, category: p.sub_category || 'কার্যক্রম' }));
+    const oldActs = (_st.gallery || []).filter(g => g.organization_key === u.key);
+    const merged = [...extraActs, ...oldActs];
+
+    const cats = isWinter
+      ? [['all', 'সব'], ['পথশিশু সহায়তা', '👶 পথশিশু সহায়তা'], ['শীতবস্ত্র বিতরণ', '🧥 শীতবস্ত্র বিতরণ']]
+      : [['all', 'সব'], ['act', '🌱 কার্যক্রম'], ['win', '🏆 বিজয়ী ও অর্জন']];
+
+    const items = _st.galCat === 'all' ? merged : merged.filter(g => {
+      if (isWinter) return g.category === _st.galCat;
+      if (_st.galCat === 'win') return g.category === 'বিজয়ী' || g.category === 'winner';
+      return g.category !== 'বিজয়ী' && g.category !== 'winner';
+    });
+
+    sec.innerHTML = `<div class="hg-bar"><span>${isWinter ? '🤝 পথশিশু সহায়তা ও শীতবস্ত্র বিতরণ' : '🖼️ কার্যক্রম ও অর্জন গ্যালারি'}</span><span style="font-size:11px">${_bn(items.length)}টি</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${cats.map(([k, l]) => `<button onclick="window.hgSetGalCat('${k}')" style="padding:5px 11px;border-radius:99px;border:1.5px solid ${_st.galCat === k ? '#006A4E' : '#CBD5E1'};font-size:11.5px;font-weight:800;cursor:pointer;background:${_st.galCat === k ? '#006A4E' : '#F8FAFC'};color:${_st.galCat === k ? '#FFF' : '#061838'}">${l}</button>`).join('')}</div>
+      ${items.length ? `<div class="hg-gal-stack">${items.map(g => `<div class="hg-gal-one" onclick="window.hgOpenLightbox('${_e(g.image_url || '')}','${_e(g.title || '').replace(/'/g, "\\'")}','${_e(g.caption || g.person_name || '').replace(/'/g, "\\'")}','${_e(g.event_date || '')}')">
+        ${g.image_url ? `<img src="${_e(g.image_url)}" loading="lazy">` : ''}
+        <div style="padding:10px 12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#006A4E;margin-bottom:3px"><span>${_e(g.category || 'কার্যক্রম')}</span>${g.event_date ? `<span>📅 ${_dtBn(g.event_date)}</span>` : ''}</div>
+          <div style="font-size:14px;font-weight:900;color:#061838">${_e(g.title)}</div>
+          ${g.caption ? `<div style="font-size:11.5px;color:#475569;margin-top:3px">${_e(g.caption)}</div>` : ''}
+        </div></div>`).join('')}</div>` : '<div style="text-align:center;color:#64748B;font-size:12.5px;padding:10px">এখনো কোনো কার্যক্রম যুক্ত হয়নি।</div>'}`;
+  };
 })();
