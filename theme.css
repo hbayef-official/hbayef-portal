@@ -262,3 +262,73 @@ html body main :not(.btn):not(.badge):not(.hg-bar):not(.hg-bar *):not(.hg-cd-car
   html body .card-3d { padding: 14px !important; }
 }
 #hb-splash { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+/* =====================================================================
+   HBAYEF UNIVERSAL THEME UNIFIER & HIGH-CONTRAST FIX (ALL PLATFORMS)
+   ===================================================================== */
+:root {
+  --hb-navy: #061838;
+  --hb-royal: #00388C;
+  --hb-emerald: #006A4E;
+  --hb-gold: #9A6B16;
+  --hb-ink: #0F172A;
+  --hb-muted: #475569;
+}
+
+/* 1. Prevent mobile overflow & messy wrapping on every page */
+.card-3d, .hg-box { max-width: 100%; overflow-wrap: break-word; color: #0F172A; }
+.row-between { flex-wrap: wrap; gap: 8px; }
+
+/* 2. Fix pale/faded grays & off-whites on light cards -> crisp slate */
+.card-3d :is(p, div, span, small, label, li, td)[style*="#CBD5E1" i]:not(.btn):not(.badge):not(.mp-pill):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *):not([style*="linear-gradient"]),
+.card-3d :is(p, div, span, small, label, li, td)[style*="#E2E8F0" i]:not(.btn):not(.badge):not(.mp-pill):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *):not([style*="linear-gradient"]),
+.card-3d :is(p, div, span, small, label, li, td)[style*="#F1F5F9" i]:not(.btn):not(.badge):not(.mp-pill):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *):not([style*="linear-gradient"]),
+.card-3d :is(p, div, span, small, label, li, td)[style*="#94A3B8" i]:not(.btn):not(.badge):not(.mp-pill):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *):not([style*="linear-gradient"]),
+.card-3d :is(p, div, span, small, label, li, td)[style*="rgba(255,255,255" i]:not(.btn):not(.badge):not(.mp-pill):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *):not([style*="linear-gradient"]) {
+  color: #475569 !important;
+}
+
+/* 3. Fix faded neon/mint greens on white cards -> crisp institutional emerald */
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#A6F456" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#6DD400" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#6EE7B7" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#A7F3D0" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#D1FAE5" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#CCFBF1" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#86EFAC" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label, a)[style*="#34D399" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *) {
+  color: #006A4E !important;
+}
+
+/* 4. Fix faded light yellows/golds on white cards -> rich royal gold */
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#F5DC7B" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#FEF08A" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#FDE68A" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#FDE047" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#FACC15" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#E2C686" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#E0B44C" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(h1, h2, h3, h4, p, div, span, small, b, strong, label)[style*="#D4AF37" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *) {
+  color: #9A6B16 !important;
+}
+
+/* 5. Fix faded pale blues on white cards -> deep royal blue */
+.card-3d :is(p, div, span, small, b, strong, a)[style*="#93C5FD" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(p, div, span, small, b, strong, a)[style*="#BFDBFE" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(p, div, span, small, b, strong, a)[style*="#BAE6FD" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *),
+.card-3d :is(p, div, span, small, b, strong, a)[style*="#E0F2FE" i]:not(.btn):not(.badge):not(.hb-dark-keep):not(.hb-dark-keep *):not(#doc-sheet *):not(#ntc-sheet *):not(#el-print-area *):not(#idcard-stage *) {
+  color: #00388C !important;
+}
+
+/* 6. Convert leftover dark inner boxes inside white cards to clean light boxes */
+.card-3d [style*="rgba(3,12,28" i]:not(.hb-dark-keep),
+.card-3d [style*="rgba(4,16,38" i]:not(.hb-dark-keep),
+.card-3d [style*="rgba(7,27,62" i]:not(.hb-dark-keep) {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+.card-3d [style*="rgba(3,12,28" i]:not(.hb-dark-keep) :is(b, strong, h3, h4, div, p, span):not(.btn):not(.badge),
+.card-3d [style*="rgba(4,16,38" i]:not(.hb-dark-keep) :is(b, strong, h3, h4, div, p, span):not(.btn):not(.badge),
+.card-3d [style*="rgba(7,27,62" i]:not(.hb-dark-keep) :is(b, strong, h3, h4, div, p, span):not(.btn):not(.badge) {
+  color: #061838 !important;
+}
