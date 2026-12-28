@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Admin — HBAYEF Foundation OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="theme.css?v=63" />
+  <style>
+    .el-gold { background: linear-gradient(135deg, #F5DC7B, #D4AF37 55%, #B48919); color: #04221A; font-weight: 800; }
+    .stat-card { padding: 14px; border-radius: 14px; background: #F8FAFC; border: 1px solid #CBD5E1; text-align: center; }
+    .stat-num { font-size: 24px; font-weight: 800; color: #006A4E; line-height: 1.1; }
+    .pts-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .pts-tbl th { background: #061838; color: #fff; padding: 9px 8px; text-align: left; font-weight: 700; white-space: nowrap; border-bottom: 2px solid #006A4E; }
+    .pts-tbl td { padding: 8px; border-bottom: 1px solid #E2E8F0; vertical-align: middle; color: #0F172A; }
+    .pts-tbl tr:hover td { background: #F1F5F9; }
+    .pts-inp { width: 76px; padding: 5px 7px; border-radius: 8px; border: 1.5px solid #006A4E; background: #FFFFFF; color: #061838; font-weight: 700; text-align: center; }
+    .modal-backdrop { z-index: 999 !important; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #el-print-area, #el-print-area * { visibility: visible !important; }
+      #el-doc-modal { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+      .el-modal-shell { border: none !important; padding: 0 !important; box-shadow: none !important; background: none !important; max-width: 100% !important; }
+      .no-print { display: none !important; }
+      #el-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+      @page { size: A4 portrait; margin: 6mm; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header no-print">
+    <div class="wrap nav-row">
+      <a href="index.html" class="brand-link">
+        <img class="brand-logo hb-dynamic-logo hidden" src="" alt="HBAYEF" />
+        <div>
+          <div class="brand-title">HBAYEF <span>FOUNDATION OS</span></div>
+          <div class="brand-sub">Founder Chairman &amp; CEO Unified Control Center</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="btn btn-ghost">Home</a>
+        <a href="member.html" class="btn btn-ghost">Member</a>
+        <a href="election.html" class="btn btn-ghost bn">🗳️ নির্বাচন</a>
+        <a href="exam-admin.html" class="btn btn-green bn">🎓 পরীক্ষা ও স্টুডিও</a>
+        <button id="adm-logout-btn" onclick="adminLogout()" class="btn btn-danger hidden">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap stack no-print" style="position:relative;z-index:10;flex:1;padding-top:22px;padding-bottom:46px">
+    <div id="a-load" class="card-3d" style="max-width:440px;width:100%;margin:30px auto;text-align:center">
+      <div class="bn" style="font-size:14px;color:#006A4E;font-weight:700">অ্যাডমিন সেশন যাচাই হচ্ছে...</div>
+    </div>
+
+    <section id="a-login" class="card-3d stack hidden" style="max-width:430px;width:100%;margin:24px auto">
+      <div>
+        <span class="badge badge-red">Restricted Master Access</span>
+        <h1 style="font-size:24px;font-weight:800;margin-top:8px;color:#061838">Master Admin Login</h1>
+        <p class="bn" style="font-size:12.5px;color:#475569;margin-top:4px">শুধুমাত্র ফাউন্ডেশনের মাস্টার অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+      </div>
+      <form id="adm-login-form" class="stack" autocomplete="off">
+        <input id="al-email" type="email" required autocomplete="off" placeholder="Enter Admin Email *" class="inp" />
+        <input id="al-pass" type="password" required autocomplete="off" placeholder="Enter Admin Password *" class="inp" />
+        <button id="al-btn" type="submit" class="btn btn-green" style="padding:12px;font-size:14px">Unlock Foundation OS</button>
+      </form>
+    </section>
+
+    <section id="a-dash" class="stack hidden">
+      <div class="card-3d stack" style="padding:16px 18px">
+        <div class="row-between">
+          <div>
+            <h1 style="font-size:21px;font-weight:800;color:#061838">HBAYEF Master Control Center</h1>
+            <div class="bn" style="font-size:12px;color:#475569">মেম্বার • পয়েন্ট ও গুগল শিট • ডকুমেন্টস ও নোটিশ • ৭ কমিটি • BLDP পরীক্ষা</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a href="exam-admin.html" class="btn btn-green bn" style="padding:7px 13px;font-size:12px">🎓 BLDP পরীক্ষা, কুইজ ও বার্তা ↗</a>
+            <button onclick="loadAllAdminData()" class="btn btn-royal" style="padding:7px 13px;font-size:12px">↻ Refresh All</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;padding-top:8px;border-top:1px solid #D5E0EC">
+          <button id="at-mem" onclick="swAdmTab('mem')" class="btn btn-green bn">👥 মেম্বার</button>
+          <button id="at-pts" onclick="swAdmTab('pts')" class="btn btn-royal bn">📊 পয়েন্ট ও মার্কশিট</button>
+          <button id="at-doc" onclick="swAdmTab('doc')" class="btn btn-royal bn">📄 ডকুমেন্ট ও নোটিশ</button>
+          <button id="at-hr" onclick="swAdmTab('hr')" class="btn btn-royal bn">🗓️ ছুটি, ইনবক্স ও ৭ কমিটি</button>
+          <button id="at-el" onclick="swAdmTab('el')" class="btn btn-royal bn">🗳️ নির্বাচন হাব</button>
+          <button id="at-pan" onclick="swAdmTab('pan')" class="btn btn-ghost bn">🛡️ প্যানেল</button>
+          <button id="at-set" onclick="swAdmTab('set')" class="btn btn-ghost bn">⚙️ সেটিংস ও ভল্ট</button>
+          <button id="at-log" onclick="swAdmTab('log')" class="btn btn-ghost bn">📜 লগ</button>
+        </div>
+      </div>
+
+      <div id="ap-mem" class="stack">
+        <div class="card-3d" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <input id="m-search" oninput="renderMembers()" placeholder="Search name, ID code, email, district..." class="inp" style="flex:1;min-width:200px" />
+          <select id="m-filter" onchange="renderMembers()" class="inp" style="width:170px">
+            <option value="ALL">All Statuses</option>
+            <option>Pending</option><option>Active</option><option>Inactive</option><option>Suspended</option><option>Former</option>
+          </select>
+        </div>
+        <div id="m-grid" class="grid-2"></div>
+      </div>
+
+      <div id="ap-pts" class="stack hidden"></div>
+      <div id="ap-doc" class="stack hidden"></div>
+      <div id="ap-hr" class="stack hidden"></div>
+      <div id="ap-el" class="stack hidden"></div>
+            <div id="ap-pan" class="stack hidden">
+        <div class="card-3d stack">
+          <div>
+            <h2 class="bn" style="font-size:17px;font-weight:800;color:#061838">➕ নতুন প্যানেল তৈরি করুন (Scalable Panels)</h2>
+            <p class="bn" style="font-size:12px;color:#475569;margin-top:2px">যেকোনো মেম্বারের প্রোফাইল থেকে ১ ক্লিকে EC, CEC, HR বা যেকোনো প্যানেলে যুক্ত/বাতিল করুন।</p>
+          </div>
+          <form id="new-panel-form" class="grid-3">
+            <input id="np-id" required placeholder="Panel ID (e.g. CULTURAL_WING)" class="inp" />
+            <input id="np-name" required placeholder="Panel Display Name" class="inp" />
+            <select id="np-cat" class="inp"><option value="wing">Wing Panel</option><option value="department">Department</option><option value="election">Election</option></select>
+            <input id="np-desc" placeholder="Short description (বাংলা/ইংরেজি)" class="inp bn" style="grid-column:span 2" />
+            <button type="submit" class="btn btn-green">Create Panel</button>
+          </form>
+        </div>
+        <div id="panels-overview" class="grid-2"></div>
+      </div>
+
+      <div id="ap-set" class="stack hidden">
+        <div class="card-3d stack">
+          <div>
+            <span class="badge badge-green">Dropdown Signature Vault</span>
+            <h2 class="bn" style="font-size:18px;font-weight:800;color:#061838;margin-top:6px">✍️ গ্লোবাল স্বাক্ষর ভল্ট (ড্রপডাউন — সার্টিফিকেট, মার্কশিট ও নির্বাচন)</h2>
+            <p class="bn" style="font-size:12px;color:#475569;margin-top:2px">ড্রপডাউন থেকে যেকোনো স্লট নির্বাচন করে স্বাক্ষর আপলোড, নাম-পদবী আপডেট বা ডিলিট করুন।</p>
+          </div>
+          <div id="vault-sig-grid"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-3d stack">
+            <h2 class="bn" style="font-size:17px;font-weight:800;color:#061838">🏛️ সংস্থা, BLDP ও ৭ কমিটির লোগো</h2>
+            <form id="logo-form" class="stack">
+              <select id="lg-org" class="inp bn"></select>
+              <input id="lg-file" type="file" accept="image/*" required class="inp" />
+              <button type="submit" class="btn btn-green bn">⬆️ লোগো আপলোড / আপডেট</button>
+            </form>
+            <div id="logo-grid" class="grid-2"></div>
+          </div>
+
+          <div class="card-3d stack">
+            <h2 class="bn" style="font-size:17px;font-weight:800;color:#061838">📢 নোটিশ বোর্ড (Scrolling Notice)</h2>
+            <form id="ntc-form" class="stack">
+              <input id="nt-title" required placeholder="নোটিশের শিরোনাম *" class="inp bn" />
+              <textarea id="nt-body" rows="3" required placeholder="সম্পূর্ণ নোটিশ লিখুন (ডান থেকে বামে স্ক্রল হবে)..." class="inp bn"></textarea>
+              <button type="submit" class="btn btn-green">Publish Notice</button>
+            </form>
+            <div id="ntc-list" class="stack" style="max-height:240px;overflow-y:auto"></div>
+          </div>
+
+          <div class="card-3d stack" style="grid-column:1/-1">
+            <h2 style="font-size:17px;font-weight:800;color:#061838">🪪 ID Card PIN-Protected Signature</h2>
+            <div id="sig-lock" style="display:flex;gap:8px;max-width:340px">
+              <input id="sig-pin" type="password" placeholder="Enter PIN (default 2027)" class="inp" />
+              <button onclick="unlockSig()" class="btn btn-green">Unlock</button>
+            </div>
+            <div id="sig-unlock" class="grid-2 hidden">
+              <form id="sig-form" class="stack">
+                <input id="sg-title" required placeholder="Signer Title" class="inp" />
+                <input id="sg-file" type="file" accept="image/*" class="inp" />
+                <input id="sg-newpin" type="password" placeholder="Change PIN (optional)" class="inp" />
+                <button type="submit" class="btn btn-green">Save ID Signature</button>
+              </form>
+              <div style="background:#fff;color:#041026;border:2px solid #006A4E;border-radius:14px;padding:18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                <img id="sg-prev" class="hidden" style="height:56px;object-fit:contain;mix-blend-mode:multiply" alt="Signature" />
+                <div id="sg-none" style="font-size:12px;color:#64748B;padding:14px 0">No signature uploaded</div>
+                <div id="sg-tprev" style="border-top:1px solid #475569;width:180px;padding-top:4px;margin-top:6px;font-size:12px;font-weight:700"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ap-log" class="card-3d stack hidden">
+        <div class="row-between">
+          <div>
+            <h2 class="bn" style="font-size:17px;font-weight:800;color:#061838">📜 অ্যাক্টিভিটি লগ (Activity Logs)</h2>
+            <p class="bn" style="font-size:12px;color:#475569">পোর্টালে সকল প্রশাসনিক কার্যক্রমের রেকর্ড</p>
+          </div>
+          <button onclick="loadAllAdminData()" class="btn btn-royal">↻ Refresh Logs</button>
+        </div>
+        <div id="log-list" class="stack" style="max-height:460px;overflow-y:auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="edit-modal" class="modal-backdrop hidden no-print"></div>
+  <div id="rej-modal" class="modal-backdrop hidden no-print"></div>
+
+  <footer class="site-footer no-print">
+    <div>© <span id="hb-year"></span> Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF). Foundation OS.</div>
+  </footer>
+
+  <!-- Fast Core Boot: Only 3 tiny files loaded initially -->
+  <script src="core.js?v=80"></script>
+  <script src="admin.js?v=80"></script>
+  <script src="admin-settings.js?v=80"></script>
+  <script>
+    (function () {
+      const bind = (k, get, set) => {
+        if (!(k in window)) { try { Object.defineProperty(window, k, { get, set, configurable: true }); } catch (_) {} }
+      };
+      try { if (typeof A_MEMS !== 'undefined') bind('A_MEMS', () => A_MEMS, v => { A_MEMS = v; }); } catch (_) {}
+      try { if (typeof A_DES !== 'undefined') bind('A_DES', () => A_DES, v => { A_DES = v; }); } catch (_) {}
+      try { if (typeof A_ORGLIST !== 'undefined') bind('A_ORGLIST', () => A_ORGLIST, v => { A_ORGLIST = v; }); } catch (_) {}
+      try { if (typeof A_VAULT_SIGS !== 'undefined') bind('A_VAULT_SIGS', () => A_VAULT_SIGS, v => { A_VAULT_SIGS = v; }); } catch (_) {}
+      try { if (typeof A_SIG !== 'undefined') bind('A_SIG', () => A_SIG, v => { A_SIG = v; }); } catch (_) {}
+
+      const _modCache = {};
+      function loadScriptOnce(src) {
+        if (_modCache[src]) return _modCache[src];
+        _modCache[src] = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src; s.onload = resolve; s.onerror = reject;
+          document.head.appendChild(s);
+        });
+        return _modCache[src];
+      }
+
+      const _origSw = window.swAdmTab;
+      window.swAdmTab = async function (t) {
+        const allTabs = ['mem', 'pts', 'doc', 'hr', 'el', 'pan', 'set', 'log'];
+        const ghostTabs = ['pan', 'set', 'log'];
+        allTabs.forEach(x => {
+          $('ap-' + x)?.classList.toggle('hidden', x !== t);
+          const b = $('at-' + x);
+          if (b) b.className = 'btn bn ' + (x === t ? 'btn-green' : (ghostTabs.includes(x) ? 'btn-ghost' : 'btn-royal'));
+        });
+
+        try {
+          if (t === 'pts' && typeof window.mountPointsSheet !== 'function') {
+            $('ap-pts').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#006A4E">পয়েন্ট মডিউল লোড হচ্ছে...</div>';
+            await loadScriptOnce('admin-points.js?v=80');
+          } else if (t === 'doc' && typeof window.mountDocGenerator !== 'function') {
+            $('ap-doc').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#006A4E">ডকুমেন্ট ও নোটিশ স্টুডিও লোড হচ্ছে...</div>';
+            await loadScriptOnce('admin-docs.js?v=80');
+          } else if (t === 'hr' && typeof window.mountHrTeamHub !== 'function') {
+            $('ap-hr').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#006A4E">ছুটি, ইনবক্স ও ৭ কমিটি লোড হচ্ছে...</div>';
+            await loadScriptOnce('admin-hr-team.js?v=80');
+          } else if (t === 'el' && typeof window.mountElectionDesk !== 'function') {
+            $('ap-el').innerHTML = '<div class="card-3d bn" style="text-align:center;color:#006A4E">নির্বাচন হাব লোড হচ্ছে...</div>';
+            await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+            for (const f of ['election-slips.js?v=80','el-admin-core.js?v=80','el-admin-ec.js?v=80','el-admin-cec.js?v=80','el-admin-docs.js?v=80']) {
+              await loadScriptOnce(f);
+            }
+          }
+          if (typeof _origSw === 'function') _origSw(t);
+        } catch (err) {
+          hbToast('মডিউল লোড ব্যর্থ: ' + (err?.message || err), 'error');
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
