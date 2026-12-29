@@ -287,3 +287,146 @@ window.hrDrawGallery = function () {
 window.hrUpGal = async inp => { const f = inp.files?.[0]; if (!f) return; _HR.uploading = true; $('gl-save-btn').disabled = true; $('gl-up-st').textContent = '⏳ ছবি আপলোড হচ্ছে...'; try { const u = await _hrSafeUpload(f, 'gallery', 820, 680); $('gl-url').value = u; const p = $('gl-prev'); if (p) { p.src = u; p.style.display = 'block'; } $('gl-up-st').textContent = '✅ ছবি প্রস্তুত! এবার যুক্ত করুন।'; hbToast('ছবি প্রস্তুত!', 'success'); } catch (e) { hbToast(e.message, 'error'); } finally { _HR.uploading = false; $('gl-save-btn').disabled = false; } };
 window.hrSaveGallery = async () => { if (_HR.uploading) return hbToast('আপলোড শেষ হতে দিন।', 'error'); const title = $('gl-title').value.trim(), image_url = $('gl-url').value.trim(); if (!title || !image_url) return hbToast('শিরোনাম ও ছবি দিন।', 'error'); const { error } = await sb.from('portal_gallery').insert({ organization_key: $('gl-org').value, category: $('gl-cat').value, title, person_name: $('gl-person').value.trim() || null, caption: $('gl-cap').value.trim() || null, image_url, event_date: $('gl-date').value || new Date().toISOString().slice(0, 10), is_active: true }); if (error) return hbToast(error.message, 'error'); hbToast('গ্যালারিতে ছবি যুক্ত হয়েছে!', 'success'); hrLoad(); };
 window.hrDelGal = async id => { if (!confirm('ছবিটি মুছবেন?')) return; await sb.from('portal_gallery').delete().eq('id', id); hrLoad(); };
+/* HBAYEF Official Roster Pages Manager (Multi-Page HD Upload — Board & Committee Lists) */
+(function () {
+  const _origMount = window.mountHrTeamHub;
+  const _origLoad = window.hrLoad;
+  _HR.rosters = _HR.rosters || [];
+  _HR.rosterType = _HR.rosterType || 'roster_board';
+
+  function _rosShrinkHD(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ছবি সঠিক নয়'));
+      img.onload = () => {
+        const sc = Math.min(1, 1280 / (img.width || 1280), 1850 / (img.height || 1850));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc);
+        c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => resolve(b), 'image/jpeg', 0.88);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  window.mountHrTeamHub = async function () {
+    await _origMount();
+    const bar = $('ap-hr')?.querySelector('button[onclick="hrTab(\'gal\')"]')?.parentNode;
+    if (bar && !$('hr-tab-roster-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'hr-tab-roster-btn';
+      btn.className = `btn ${_HR.tab === 'roster' ? 'btn-green' : 'btn-royal'} bn`;
+      btn.textContent = '📋 তালিকা (বোর্ড ও কমিটি)';
+      btn.onclick = () => hrTab('roster');
+      bar.appendChild(btn);
+    }
+  };
+
+  window.hrLoad = async function () {
+    if (_HR.tab === 'roster') {
+      const b = $('hr-body');
+      if (b) b.innerHTML = '<div class="card-3d bn" style="text-align:center;color:#006A4E">তালিকার পৃষ্ঠাগুলো লোড হচ্ছে...</div>';
+      const { data } = await sb.from('portal_gallery').select('*')
+        .in('organization_key', ['roster_board', 'roster_committee'])
+        .order('created_at', { ascending: true }).limit(60);
+      _HR.rosters = (data || []).sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true }));
+      hrDrawRoster();
+      return;
+    }
+    return _origLoad();
+  };
+
+  window.hrDrawRoster = function () {
+    const b = $('hr-body'); if (!b) return;
+    const isB = _HR.rosterType === 'roster_board';
+    const list = _HR.rosters.filter(r => r.organization_key === _HR.rosterType);
+    const bCnt = _HR.rosters.filter(r => r.organization_key === 'roster_board').length;
+    const cCnt = _HR.rosters.filter(r => r.organization_key === 'roster_committee').length;
+
+    b.innerHTML = `<div class="grid-2" style="align-items:start">
+      <div class="card-3d stack">
+        <h3 class="bn" style="font-size:15.5px;font-weight:800;color:#061838">📋 অফিশিয়াল তালিকার পৃষ্ঠা আপলোড (একসাথে সব পেজ)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button type="button" onclick="_HR.rosterType='roster_board';hrDrawRoster()" class="btn ${isB ? 'btn-green' : 'btn-royal'} bn" style="font-size:12px">🏛️ বোর্ড তালিকা (${bCnt})</button>
+          <button type="button" onclick="_HR.rosterType='roster_committee';hrDrawRoster()" class="btn ${!isB ? 'btn-green' : 'btn-royal'} bn" style="font-size:12px">🌿 কমিটি তালিকা (${cCnt})</button>
+        </div>
+        <div class="grid-2">
+          <input id="ros-title" class="inp bn" value="${isB ? 'অফিসিয়াল পদবী ও আইডি তালিকা — ২০২৭' : '৭টি বিশেষায়িত কমিটির তালিকা — ২০২৭'}" placeholder="তালিকার শিরোনাম" />
+          <input id="ros-start" type="number" min="1" class="inp" value="${list.length + 1}" title="শুরুর পৃষ্ঠা নং" />
+        </div>
+        <div>
+          <label class="bn" style="font-size:11.5px;font-weight:700;color:#475569">তালিকার ছবি সিলেক্ট করুন (একসাথে ১–১০টি পৃষ্ঠা সিলেক্ট করা যাবে) *</label>
+          <input id="ros-files" type="file" accept="image/*" multiple class="inp" style="margin-top:4px" />
+        </div>
+        <div id="ros-st" class="bn" style="font-size:12px;color:#006A4E;font-weight:700"></div>
+        <button id="ros-btn" type="button" onclick="hrUploadRosters()" class="btn btn-green bn">⬆️ তালিকার পৃষ্ঠাগুলো সেভ করুন</button>
+      </div>
+
+      <div class="card-3d stack">
+        <div class="row-between">
+          <h3 class="bn" style="font-size:15px;font-weight:800;color:#061838">${isB ? '🏛️ বোর্ড মেম্বার তালিকা' : '🌿 কমিটি তালিকা'} (${list.length} পৃষ্ঠা)</h3>
+          ${list.length ? `<button type="button" onclick="hrClearRosterType()" class="btn btn-danger bn" style="padding:4px 9px;font-size:11px">সব মুছুন</button>` : ''}
+        </div>
+        ${list.map((r, i) => `<div class="row-between" style="padding:8px;border-radius:10px;background:#F8FAFC;border:1px solid #CBD5E1">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0">
+            <b style="color:#00388C">#${i + 1}</b>
+            <a href="${esc(r.image_url)}" target="_blank"><img src="${esc(r.image_url)}" loading="lazy" style="width:44px;height:60px;border-radius:5px;object-fit:cover;border:1px solid #94A3B8"></a>
+            <div style="min-width:0"><div class="bn" style="font-weight:800;font-size:12.5px;color:#061838">${esc(r.title)}</div><div style="font-size:10.5px;color:#475569">${esc(r.event_date || '')}</div></div>
+          </div>
+          <button type="button" onclick="hrDelRoster('${r.id}')" class="btn btn-danger" style="padding:4px 8px;font-size:11px">🗑️</button>
+        </div>`).join('') || '<div class="bn" style="text-align:center;color:#64748B;padding:12px">এই তালিকায় এখনো কোনো পৃষ্ঠা আপলোড হয়নি।</div>'}
+      </div>
+    </div>`;
+  };
+
+  window.hrUploadRosters = async function () {
+    const files = Array.from($('ros-files')?.files || []);
+    if (!files.length) return hbToast('কমপক্ষে ১টি তালিকার ছবি সিলেক্ট করুন।', 'error');
+    const prefix = ($('ros-title')?.value || 'অফিসিয়াল তালিকা').trim();
+    let pNo = Math.max(1, Number($('ros-start')?.value || 1));
+    const btn = $('ros-btn'), st = $('ros-st');
+    if (btn) btn.disabled = true;
+
+    try {
+      let ok = 0;
+      for (let i = 0; i < files.length; i++) {
+        if (st) st.textContent = `⏳ আপলোড হচ্ছে: ${i + 1} / ${files.length} পৃষ্ঠা...`;
+        const blob = await _rosShrinkHD(files[i]);
+        const jf = new File([blob], `roster_${Date.now()}_${pNo}.jpg`, { type: 'image/jpeg' });
+        let url = '';
+        try { url = await hbUpload('org-logos', jf, 'roster'); } catch (_) { url = await hbUpload('member-photos', jf, 'roster'); }
+        const { error } = await sb.from('portal_gallery').insert({
+          organization_key: _HR.rosterType,
+          category: 'roster_page',
+          title: `${prefix} — পৃষ্ঠা ${String(pNo).padStart(2, '0')}`,
+          image_url: url,
+          event_date: new Date().toISOString().slice(0, 10),
+          is_active: true
+        });
+        if (error) throw error;
+        ok++; pNo++;
+      }
+      if (st) st.textContent = '';
+      hbToast(`${ok}টি পৃষ্ঠা সফলভাবে সেভ হয়েছে!`, 'success');
+      hrLoad();
+    } catch (e) {
+      hbToast('আপলোড ব্যর্থ: ' + (e?.message || e), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.hrDelRoster = async function (id) {
+    if (!confirm('এই পৃষ্ঠাটি মুছে ফেলবেন?')) return;
+    await sb.from('portal_gallery').delete().eq('id', id);
+    hrLoad();
+  };
+
+  window.hrClearRosterType = async function () {
+    if (!confirm('এই তালিকার সব পৃষ্ঠা একসাথে মুছে ফেলবেন?')) return;
+    await sb.from('portal_gallery').delete().eq('organization_key', _HR.rosterType);
+    hbToast('সব পৃষ্ঠা মুছে ফেলা হয়েছে।', 'success');
+    hrLoad();
+  };
+})();
