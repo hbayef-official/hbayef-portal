@@ -739,3 +739,62 @@
     }
   });
 })();
+/* HBAYEF Home — Official Document Pages Viewer for Board & Committee Lists (Lazy-Loaded) */
+(function () {
+  const H = window._HGH; if (!H) return;
+  const { _e, _bn, _st } = H;
+  _st.rosterCache = _st.rosterCache || {};
+  _st.rosterLoading = false;
+
+  window.hgToggleRoster = async function (tab) {
+    if (_st.rosterTab === tab) { _st.rosterTab = ''; H.renderRoster(); return; }
+    _st.rosterTab = tab;
+    const key = tab === 'board' ? 'roster_board' : 'roster_committee';
+    if (!_st.rosterCache[key]) {
+      _st.rosterLoading = true;
+      H.renderRoster();
+      try {
+        const { data } = await sb.from('portal_gallery').select('id,title,image_url,event_date')
+          .eq('organization_key', key).eq('is_active', true)
+          .order('created_at', { ascending: true }).limit(40);
+        _st.rosterCache[key] = (data || []).sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true }));
+      } catch (_) { _st.rosterCache[key] = []; }
+      _st.rosterLoading = false;
+    }
+    H.renderRoster();
+  };
+
+  H.renderRoster = function () {
+    const sec = $('hg-roster-sec'); if (!sec) return;
+    if (_st.unit !== 'HBAYEF') { sec.style.display = 'none'; return; }
+    sec.style.display = 'block';
+    const key = _st.rosterTab === 'board' ? 'roster_board' : (_st.rosterTab === 'comm' ? 'roster_committee' : '');
+    const pages = key ? (_st.rosterCache[key] || []) : null;
+
+    let bodyHtml = '';
+    if (key) {
+      if (_st.rosterLoading) {
+        bodyHtml = '<div style="text-align:center;color:#006A4E;font-size:13px;font-weight:700;padding:16px">তালিকার পৃষ্ঠাগুলো লোড হচ্ছে...</div>';
+      } else if (!pages.length) {
+        bodyHtml = '<div style="text-align:center;color:#64748B;font-size:12.5px;padding:14px">অ্যাডমিন প্যানেল থেকে তালিকার পৃষ্ঠা আপলোড করলে এখানে দেখাবে।</div>';
+      } else {
+        bodyHtml = `<div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+          ${pages.map((p, i) => `<div style="border:1.5px solid #CBD5E1;border-radius:11px;overflow:hidden;background:#F8FAFC">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 11px;background:#061838;color:#FFF;font-size:11.5px;font-weight:800">
+              <span>📄 ${_e(p.title || ('পৃষ্ঠা ' + _bn(i + 1)))} (${_bn(i + 1)}/${_bn(pages.length)})</span>
+              <a href="${_e(p.image_url)}" target="_blank" style="background:#006A4E;color:#FFF;text-decoration:none;padding:3px 9px;border-radius:6px;font-size:11px;white-space:nowrap">🔍 জুম করে পড়ুন</a>
+            </div>
+            <img src="${_e(p.image_url)}" loading="lazy" onclick="window.hgOpenLightbox('${_e(p.image_url)}','${_e(p.title || '').replace(/'/g, "\\'")}','','')" style="width:100%;height:auto;display:block;background:#FFF;cursor:pointer" />
+          </div>`).join('')}
+        </div>`;
+      }
+    }
+
+    sec.innerHTML = `<div class="hg-bar navy"><span>📋 অফিশিয়াল বোর্ড ও কমিটি তালিকা (২০২৭)</span><span style="font-size:11px">ক্লিক করে দেখুন</span></div>
+      <div class="hg-roster-btns">
+        <button onclick="window.hgToggleRoster('board')" class="hg-roster-btn ${_st.rosterTab === 'board' ? 'on' : ''}">🏛️ বোর্ড মেম্বার তালিকা</button>
+        <button onclick="window.hgToggleRoster('comm')" class="hg-roster-btn ${_st.rosterTab === 'comm' ? 'on' : ''}">🌿 কমিটি তালিকা</button>
+      </div>
+      ${bodyHtml}`;
+  };
+})();
