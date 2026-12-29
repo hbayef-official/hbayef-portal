@@ -798,3 +798,82 @@
       ${bodyHtml}`;
   };
 })();
+/* HBAYEF Floating PWA App Download Button (Auto-hides once installed) */
+(function () {
+  let deferredPrompt = null;
+  const isStandalone = () =>
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    try { localStorage.removeItem('hb_pwa_done'); } catch (_) {}
+    renderInstallFab();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    try { localStorage.setItem('hb_pwa_done', '1'); } catch (_) {}
+    document.getElementById('hb-pwa-fab')?.remove();
+    if (typeof hbToast === 'function') hbToast('HBAYEF অ্যাপ সফলভাবে ইনস্টল হয়েছে!', 'success');
+  });
+
+  function showInstallHelp() {
+    let m = document.getElementById('hb-pwa-guide');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'hb-pwa-guide';
+      m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,10,24,.82);display:flex;align-items:center;justify-content:center;padding:14px';
+      m.onclick = e => { if (e.target === m) m.style.display = 'none'; };
+      document.body.appendChild(m);
+    }
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    m.style.display = 'flex';
+    m.innerHTML = `<div style="width:100%;max-width:400px;background:#FFF;color:#061838;border-radius:15px;padding:16px;font-family:'Hind Siliguri',sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.3)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b style="font-size:15px;color:#006A4E">📲 HBAYEF অ্যাপ ইনস্টল করুন</b>
+        <button onclick="document.getElementById('hb-pwa-guide').style.display='none'" style="background:#D91E36;color:#FFF;border:none;border-radius:6px;padding:3px 9px;font-size:12px;font-weight:800;cursor:pointer">বন্ধ</button>
+      </div>
+      <div style="font-size:13px;line-height:1.7;color:#1E293B">
+        ${isIOS
+          ? '১. নিচের <b>Share (⬆️)</b> বাটনে চাপুন।<br>২. <b>“Add to Home Screen”</b> সিলেক্ট করে <b>Add</b> চাপুন।'
+          : '১. মেসেঞ্জার/ফেসবুক থেকে খুললে আগে ওপরের <b>⋮</b> থেকে <b>Open in Chrome</b> দিন।<br>২. Chrome-এর ওপরে ডানপাশে <b>⋮ (তিন ডট)</b> চাপুন।<br>৩. <b>“Install app”</b> বা <b>“Add to Home screen”</b> ক্লিক করুন।'}
+      </div>
+      <button onclick="document.getElementById('hb-pwa-guide').style.display='none'" style="width:100%;margin-top:12px;padding:9px;border:none;border-radius:9px;background:#006A4E;color:#FFF;font-size:13px;font-weight:800;cursor:pointer">বুঝেছি</button>
+    </div>`;
+  }
+
+  function renderInstallFab() {
+    if (isStandalone()) return;
+    try { if (!deferredPrompt && localStorage.getItem('hb_pwa_done') === '1') return; } catch (_) {}
+    if (document.getElementById('hb-pwa-fab')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'hb-pwa-fab';
+    btn.type = 'button';
+    btn.title = 'HBAYEF অ্যাপ ডাউনলোড করুন';
+    btn.style.cssText = 'position:fixed;right:12px;bottom:14px;z-index:45;display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:99px;border:1.5px solid #D4AF37;background:linear-gradient(135deg,#006A4E,#00388C);color:#FFF;font-family:"Hind Siliguri",sans-serif;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(6,24,56,.28)';
+    btn.innerHTML = '<span style="font-size:15px">📲</span><span>অ্যাপ ডাউনলোড</span>';
+    btn.onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        try {
+          const choice = await deferredPrompt.userChoice;
+          if (choice?.outcome === 'accepted') {
+            deferredPrompt = null;
+            btn.remove();
+          }
+        } catch (_) {}
+      } else {
+        showInstallHelp();
+      }
+    };
+    document.body.appendChild(btn);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const p = location.pathname.toLowerCase();
+    if (!p.includes('admin') && !p.includes('exam-admin')) renderInstallFab();
+  });
+})();
