@@ -5,6 +5,8 @@ window._HR = window._HR || {
 };
 
 const _HRP = [
+  ['roster_board',        '📋 তালিকা • বোর্ড মেম্বার তালিকা (হোম)'],
+  ['roster_committee',    '📋 তালিকা • কমিটি তালিকা (হোম)'],
   ['home_leadership',     'হোম • সুপ্রিম অথরিটি ও শীর্ষ নেতৃত্ব'],
   ['home_advisors',       'হোম • উপদেষ্টা পরিষদ'],
   ['election_commission', 'ইলেকশন • নির্বাচন কমিশন'],
