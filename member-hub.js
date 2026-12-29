@@ -495,3 +495,204 @@ window.hbDownloadID = async function (code, fmt = 'png') {
     hbToast('আইডি কার্ড ডাউনলোড হয়েছে!', 'success');
   } catch (e) { hbToast('ডাউনলোড ব্যর্থ: ' + e.message, 'error'); }
 };
+/* HBAYEF ID Card Upgrade — Up to 6 Graded Designations + Mobile Auto-Center Fit */
+(function () {
+  function injectPortraitFixCSS() {
+    if (document.getElementById('hb-id-portrait-fix-css')) return;
+    const st = document.createElement('style');
+    st.id = 'hb-id-portrait-fix-css';
+    st.textContent = `
+      .hb-id-fit-outer{width:100%!important;display:flex!important;justify-content:center!important;align-items:flex-start!important;overflow:hidden!important;margin:0 auto!important}
+      .hb-id-fit-box{position:relative!important;margin:0 auto!important;flex-shrink:0!important}
+      .card-3d-stage{width:350px!important;max-width:350px!important;height:568px!important;aspect-ratio:auto!important;margin:0!important;perspective:1400px!important;cursor:pointer;transform-origin:top left!important}
+      .card-3d-flipper{width:350px!important;height:568px!important;position:relative!important;transform-style:preserve-3d!important;transition:transform .7s cubic-bezier(.22,.61,.36,1)!important}
+      .card-3d-flipper.flipped{transform:rotateY(180deg)!important}
+      .card-face{position:absolute!important;inset:0!important;width:350px!important;height:568px!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;border-radius:16px!important;overflow:hidden!important}
+      .card-face-back{transform:rotateY(180deg)!important}
+      .id-card-shell{width:350px!important;height:568px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;box-sizing:border-box!important;overflow:hidden!important}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function fitLiveIDCard() {
+    const stage = $('live-f')?.closest('.card-3d-stage');
+    if (!stage || !stage.parentNode) return;
+    let outer = stage.closest('.hb-id-fit-outer');
+    let box = stage.closest('.hb-id-fit-box');
+    if (!outer) {
+      outer = document.createElement('div');
+      outer.className = 'hb-id-fit-outer';
+      box = document.createElement('div');
+      box.className = 'hb-id-fit-box';
+      stage.parentNode.insertBefore(outer, stage);
+      outer.appendChild(box);
+      box.appendChild(stage);
+      if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => fitLiveIDCard()).observe(outer);
+      }
+      window.addEventListener('resize', fitLiveIDCard);
+    }
+    const availW = outer.clientWidth > 40 ? outer.clientWidth : Math.min(350, window.innerWidth - 56);
+    const sc = Math.min(1, Math.max(0.65, (availW - 2) / 350));
+    box.style.width = Math.round(350 * sc) + 'px';
+    box.style.height = Math.round(568 * sc) + 'px';
+    stage.style.transform = sc < 1 ? `scale(${sc})` : 'none';
+  }
+
+  window.hbBuildIDCard = function (data, pfx) {
+    injectPortraitFixCSS();
+    const m = data.member || {}, ds = Array.isArray(data.designations) ? data.designations : [];
+    const sortedDs = [...ds].sort((a, b) => {
+      if (!!b.is_primary !== !!a.is_primary) return b.is_primary ? 1 : -1;
+      return Number(a.slot_number ?? a.sort_order ?? a.rank ?? a.priority ?? 999) - Number(b.slot_number ?? b.sort_order ?? b.rank ?? b.priority ?? 999);
+    });
+
+    const rawItems = sortedDs.map(d => ({
+      title: String(d.title_full || '').trim(),
+      org: String(d.organization || '').trim()
+    })).filter(x => x.title);
+
+    const freq = {};
+    rawItems.forEach(x => { const k = x.title.toLowerCase(); freq[k] = (freq[k] || 0) + 1; });
+
+    const seen = new Set();
+    const titles = [];
+    for (const x of rawItems) {
+      const label = (freq[x.title.toLowerCase()] > 1 && x.org && x.org !== 'HBAYEF')
+        ? `${x.title} (${x.org})`
+        : x.title;
+      const key = label.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); titles.push(label); }
+      if (titles.length >= 6) break;
+    }
+    if (!titles.length) titles.push('Board Member');
+
+    const cnt = titles.length;
+    const desigHtml = titles.map((t, i) => {
+      const sz = i === 0
+        ? (cnt >= 5 ? '11.2px' : '12px')
+        : (i === 1 ? (cnt >= 5 ? '9.7px' : '10.4px') : (cnt >= 5 ? '8.7px' : '9.2px'));
+      const fw = i === 0 ? '800' : (i === 1 ? '700' : '600');
+      const col = i === 0 ? '#006A4E' : (i === 1 ? '#0A2558' : '#475569');
+      const mt = i === 0 ? '3px' : (cnt >= 5 ? '1.2px' : '2px');
+      return `<div style="font-size:${sz};font-weight:${fw};color:${col};line-height:1.26;margin-top:${mt}">${esc(t)}</div>`;
+    }).join('');
+
+    const photoW = cnt >= 5 ? 92 : (cnt >= 3 ? 104 : 116);
+    const photoH = cnt >= 5 ? 108 : (cnt >= 3 ? 122 : 136);
+    const nameSz = cnt >= 5 ? '15.8px' : '17.2px';
+    const bodyPad = cnt >= 5 ? '10px 15px 9px' : '13px 17px 11px';
+    const rowPad = cnt >= 5 ? '3.8px 0' : '4.6px 0';
+
+    const { main, wings } = hbResolveOrgs(sortedDs, data.organizations);
+    const logo = main?.logo_url || window.HB_ORG_MAP?.HBAYEF?.logo_url || './icon.svg';
+    const wingLogos = wings.filter(w => w.logo_url).slice(0, 3)
+      .map(w => `<img src="${esc(w.logo_url)}" crossorigin="anonymous" alt="${esc(w.org_name)}" style="width:15px;height:15px;border-radius:50%;background:#FFFFFF;padding:1.5px;object-fit:contain;flex-shrink:0">`)
+      .join('');
+    const wingText = wings.map(w => w.org_name).join(' • ') || 'HBAYEF • Chattogram, Bangladesh';
+
+    const row = (lbl, val, valStyle = '', last = false) =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:${rowPad};${last ? '' : 'border-bottom:1px solid #E2E8F0;'}">` +
+      `<span style="font-size:9.4px;font-weight:600;color:#64748B;letter-spacing:.25px;flex-shrink:0">${lbl}</span>` +
+      `<span style="font-size:10px;font-weight:700;color:#0A2558;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${valStyle}">${val}</span></div>`;
+
+    const headGrad = 'linear-gradient(125deg,#00388C 0%,#00499E 58%,#006A4E 100%)';
+
+    const front = `<div class="id-card-shell hb-dark-keep" style="font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif;border:1px solid #C8D6E8;border-radius:16px;background:#FFFFFF;color:#0F172A">
+      <div style="background:${headGrad};padding:11px 16px;border-bottom:2.5px solid #D4AF37;display:flex;align-items:center;gap:10px;text-align:left">
+        <div style="width:38px;height:38px;border-radius:9px;background:#FFFFFF;padding:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,.16)">
+          <img src="${esc(logo)}" crossorigin="anonymous" alt="HBAYEF" style="width:100%;height:100%;object-fit:contain;display:block">
+        </div>
+        <div style="min-width:0">
+          <div style="font-size:14px;font-weight:800;color:#FFFFFF;letter-spacing:.8px;line-height:1.1">HBAYEF</div>
+          <div style="font-size:8.5px;font-weight:500;color:#E6F0FA;line-height:1.28;margin-top:2px">Hridoy Barua Akash Youth &amp;<br>Education Foundation</div>
+        </div>
+      </div>
+
+      <div style="flex:1;padding:${bodyPad};display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#FFFFFF;text-align:center">
+        <div>
+          <div style="font-size:9.3px;font-weight:800;letter-spacing:1.6px;color:#00388C">OFFICIAL IDENTITY CARD</div>
+          <div style="width:38px;height:2px;background:linear-gradient(90deg,#006A4E,#D4AF37);margin:3px auto 0;border-radius:2px"></div>
+        </div>
+
+        <div style="width:${photoW}px;height:${photoH}px;border-radius:11px;border:2px solid #00388C;overflow:hidden;background:#F1F5F9;box-shadow:0 6px 16px rgba(0,56,140,.14);flex-shrink:0">
+          <img src="${esc(m.photo_url || '')}" crossorigin="anonymous" alt="${esc(m.full_name_en || 'Member')}" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block">
+        </div>
+
+        <div style="width:100%">
+          <div style="font-size:${nameSz};font-weight:800;color:#0A2558;line-height:1.18;letter-spacing:-.1px">${esc(m.full_name_en || '')}</div>
+          ${desigHtml}
+          <div style="font-size:9px;font-weight:700;color:#64748B;letter-spacing:1.2px;margin-top:3px">HBAYEF</div>
+        </div>
+
+        <div style="width:100%;background:#F8FAFD;border:1px solid #DCE5F2;border-radius:10px;padding:6px 11px;text-align:left">
+          ${row('ID', esc(m.member_code || '—'), 'font-family:monospace;color:#00388C')}
+          ${row('Email', esc(m.email || '—'), 'font-size:9px;font-weight:600;color:#334155')}
+          ${row('Blood Group', esc(m.blood_group || '—'), 'color:#D91E36')}
+          ${row('Joining Date', esc(m.joining_date || '—'))}
+          ${row('District', esc(m.district || 'Bangladesh'), '', true)}
+        </div>
+      </div>
+
+      <div style="background:#00388C;border-top:2px solid #006A4E;padding:7px 12px;display:flex;align-items:center;justify-content:center;gap:6px">
+        ${wingLogos}
+        <span style="font-size:8.2px;font-weight:700;color:#F5DC7B;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(wingText)}</span>
+      </div>
+    </div>`;
+
+    const back = `<div class="id-card-shell hb-dark-keep" style="font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif;border:1px solid #C8D6E8;border-radius:16px;background:#FFFFFF;color:#0F172A">
+      <div style="background:${headGrad};padding:13px 16px;border-bottom:2.5px solid #D4AF37;text-align:center">
+        <div style="font-size:11px;font-weight:800;color:#FFFFFF;letter-spacing:1.5px">VERIFICATION &amp; AUTHORITY</div>
+      </div>
+
+      <div style="flex:1;padding:18px 18px 14px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#FFFFFF;text-align:center">
+        <div style="font-size:10.3px;color:#475569;line-height:1.55;max-width:290px">
+          This identity card is the official property of <b style="color:#0A2558">Hridoy Barua Akash Youth &amp; Education Foundation (HBAYEF)</b>. Scan the QR code below to verify live membership authenticity.
+        </div>
+
+        <div style="padding:9px;border:1.5px solid #C8D6E8;border-radius:12px;background:#FFFFFF;box-shadow:0 4px 12px rgba(0,56,140,.08)">
+          <div id="${pfx}-qr"></div>
+        </div>
+
+        <div style="width:100%;background:#F8FAFD;border:1px solid #DCE5F2;border-radius:10px;padding:8px 12px;text-align:left">
+          ${row('ID', esc(m.member_code || '—'), 'font-family:monospace;color:#00388C')}
+          ${row('Status', esc(m.status || 'Active'), 'color:#006A4E')}
+          ${row('Official Email', 'hridoybaruaakashyoutheducation@gmail.com', 'font-size:8.6px;font-weight:600;color:#334155')}
+          ${row('HQ', 'Chattogram, Bangladesh', '', true)}
+        </div>
+
+        <div style="width:100%;border-top:1px solid #DCE5F2;padding-top:11px">
+          <div style="font-size:8.5px;font-weight:700;color:#64748B;letter-spacing:1.3px">AUTHORIZED BY</div>
+          <div style="font-size:12.5px;font-weight:800;color:#0A2558;margin-top:3px">Hridoy Barua Akash</div>
+          <div style="font-size:9.8px;font-weight:600;color:#006A4E;margin-top:1px">Founder Chairman &amp; CEO, HBAYEF</div>
+        </div>
+      </div>
+
+      <div style="background:#00388C;border-top:2px solid #006A4E;color:#E6F0FA;padding:8px 12px;font-size:8.8px;font-weight:600;letter-spacing:.2px;text-align:center">
+        If found, please return to HBAYEF Central Secretariat
+      </div>
+    </div>`;
+
+    return { front, back };
+  };
+
+  window.hbMountIDCard = function (data) {
+    injectPortraitFixCSS();
+    const m = data.member || {};
+    const lc = window.hbBuildIDCard(data, 'lv'), ec = window.hbBuildIDCard(data, 'ex');
+    if ($('live-f')) $('live-f').innerHTML = lc.front;
+    if ($('live-b')) $('live-b').innerHTML = lc.back;
+    if ($('exp-front')) $('exp-front').innerHTML = ec.front;
+    if ($('exp-back')) $('exp-back').innerHTML = ec.back;
+    const qrUrl = `${location.origin}${location.pathname}?card=${encodeURIComponent(m.member_code || '')}`;
+    ['lv-qr', 'ex-qr'].forEach(id => {
+      const q = $(id);
+      if (q && typeof QRCode === 'function') {
+        q.innerHTML = '';
+        new QRCode(q, { text: qrUrl, width: 122, height: 122, colorDark: '#00388C', colorLight: '#FFFFFF' });
+      }
+    });
+    fitLiveIDCard();
+    setTimeout(fitLiveIDCard, 120);
+  };
+})();
